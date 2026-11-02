@@ -2,8 +2,9 @@ using ClosingCircle.Core;
 using System;
 using System.Collections.Generic;
 
-// Reads rc commands. The game console does not know our keyword, so it reports an unrecognised command to the
-// admin and only then hands it to mods. That is why every answer here goes back as a private message.
+// Reads commands, typed through rc or sent by the panel as a mod request. The game console does not know our
+// keyword, so it reports an unrecognized command to a typing admin and only then hands it to mods, which is why
+// a typed command is answered by private message. The panel's commands are answered in the request's reply.
 
 namespace ClosingCircle.ConsoleCommands
 {

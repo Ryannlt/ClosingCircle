@@ -31,11 +31,21 @@ namespace ClosingCircle.Visual.Menu
         private static Button _revert;
         private static TextMeshProUGUI _pendingNote;
 
-        private static ColourWheel _wheel;
+        private static ColorWheel _wheel;
         private static Slider[] _channels;
         private static TextMeshProUGUI[] _channelValues;
         private static Image _swatch;
         private static bool _syncing;
+
+        // Every channel row shares one caption width, so R, G, B and Bright get bars of the same length.
+        private const float ChannelCaption = 70f;
+        private static Slider _bright;
+        private static TextMeshProUGUI _brightValue;
+
+        // The value each Zone setting had on the server when the tab was built, so an edit that lands back on it
+        // stops counting as a change, and the caption each setting turns red.
+        private static readonly Dictionary<string, object> Baseline = new Dictionary<string, object>();
+        private static readonly Dictionary<string, TextMeshProUGUI> Captions = new Dictionary<string, TextMeshProUGUI>();
 
         /* ---------------- Display ---------------- */
 
@@ -51,21 +61,21 @@ namespace ClosingCircle.Visual.Menu
 
             DisplaySettings look = ClientDisplay.Effective();
 
-            BuildColour(parent, look.Colour);
+            BuildColor(parent, look.Color);
 
             Slider opacity = null, height = null, fade = null, blur = null;
 
             opacity = Row(parent, "Opacity", DisplayCodec.MinOpacityPercent, 100f, look.OpacityPercent,
-                          "0", v => Store(look.Colour, opacity, height, fade, blur));
+                          "0", v => Store(look.Color, opacity, height, fade, blur));
 
             height = Row(parent, "Wall height", DisplayCodec.MinHeight, DisplayCodec.MaxHeight, look.Height,
-                         "0", v => Store(look.Colour, opacity, height, fade, blur));
+                         "0", v => Store(look.Color, opacity, height, fade, blur));
 
             fade = Row(parent, "Fade", 0f, 100f, look.FadePercent,
-                       "0", v => Store(look.Colour, opacity, height, fade, blur));
+                       "0", v => Store(look.Color, opacity, height, fade, blur));
 
             blur = Row(parent, "Blur", 0f, 100f, look.BlurPercent,
-                       "0", v => Store(look.Colour, opacity, height, fade, blur));
+                       "0", v => Store(look.Color, opacity, height, fade, blur));
 
             Note(parent, "Refracts what is behind the wall. Turn it down if performance is effected.");
 
@@ -91,7 +101,7 @@ namespace ClosingCircle.Visual.Menu
             BuildSettingsString(parent);
         }
 
-        private static void BuildColour(Transform parent, Color colour)
+        private static void BuildColor(Transform parent, Color color)
         {
             GameObject row = LineRow(parent, 240f);
 
@@ -99,18 +109,22 @@ namespace ClosingCircle.Visual.Menu
             MenuWidgets.Size(wheelHost, 210f, 210f);
 
             Image face = MenuWidgets.Panel(wheelHost, Color.white);
-            face.sprite = ColourWheel.Sprite();
+            face.sprite = ColorWheel.Sprite();
             face.type = Image.Type.Simple;
 
             GameObject markerHost = MenuWidgets.Node("Marker", wheelHost.transform);
             RectTransform marker = markerHost.GetComponent<RectTransform>();
             marker.anchorMin = marker.anchorMax = new Vector2(0.5f, 0.5f);
             marker.sizeDelta = new Vector2(16f, 16f);
-            Image markerFill = MenuWidgets.Panel(markerHost, colour);
+            Image markerFill = MenuWidgets.Panel(markerHost, color);
             markerFill.raycastTarget = false;
 
-            _wheel = wheelHost.AddComponent<ColourWheel>();
+            _wheel = wheelHost.AddComponent<ColorWheel>();
             _wheel.Bind(wheelHost.GetComponent<RectTransform>(), marker, markerFill);
+
+            // Only so a controller can land on the wheel. Pressing it there hands the stick to the wheel, and the
+            // mouse keeps dragging it as before.
+            wheelHost.AddComponent<Button>().transition = Selectable.Transition.None;
 
             GameObject channels = MenuWidgets.Node("Channels", row.transform);
             MenuWidgets.Size(channels, 510f, 230f);
@@ -119,22 +133,22 @@ namespace ClosingCircle.Visual.Menu
             GameObject swatchRow = LineRow(channels.transform);
             GameObject swatchHost = MenuWidgets.Node("Swatch", swatchRow.transform);
             MenuWidgets.Size(swatchHost, 30f, 30f);
-            _swatch = MenuWidgets.Panel(swatchHost, colour);
+            _swatch = MenuWidgets.Panel(swatchHost, color);
 
-            TextMeshProUGUI readout = MenuWidgets.Text(swatchRow.transform, Channels(colour),
+            TextMeshProUGUI readout = MenuWidgets.Text(swatchRow.transform, Channels(color),
                                                        MenuWidgets.Small, MenuWidgets.Dim);
             MenuWidgets.Size(readout.gameObject, 200f, 30f);
 
             _channels = new Slider[3];
             _channelValues = new TextMeshProUGUI[3];
             string[] names = { "R", "G", "B" };
-            float[] start = { colour.r * 255f, colour.g * 255f, colour.b * 255f };
+            float[] start = { color.r * 255f, color.g * 255f, color.b * 255f };
 
             for (int i = 0; i < 3; i++)
             {
                 int index = i;
                 GameObject line = LineRow(channels.transform);
-                Caption(line.transform, names[i], 30f);
+                Caption(line.transform, names[i], ChannelCaption);
 
                 _channels[i] = MenuWidgets.Bar(line.transform, 0f, 255f, start[i], v => FromChannels(readout));
                 _channelValues[i] = MenuWidgets.Text(line.transform, Mathf.RoundToInt(start[i]).ToString(),
@@ -142,34 +156,44 @@ namespace ClosingCircle.Visual.Menu
                 MenuWidgets.Size(_channelValues[i].gameObject, 50f, 28f);
             }
 
-            // Brightness sits with the wheel rather than the channels, because it is the third axis of the
-            // same pick and not a fourth channel.
-            GameObject valueRow = LineRow(channels.transform);
-            Caption(valueRow.transform, "Bright", 90f);
-            float v0;
-            float h0, s0;
-            Color.RGBToHSV(colour, out h0, out s0, out v0);
-            MenuWidgets.Bar(valueRow.transform, 0f, 100f, v0 * 100f, v => _wheel.SetValue(v / 100f));
+            // Brightness is the third axis of the wheel's pick rather than a fourth channel, but it sits with
+            // the channels so all four bars line up.
+            float bright = Mathf.Max(color.r, Mathf.Max(color.g, color.b)) * 100f;
+            GameObject brightRow = LineRow(channels.transform);
+            Caption(brightRow.transform, "Bright", ChannelCaption);
+            _bright = MenuWidgets.Bar(brightRow.transform, 0f, 100f, bright, v =>
+            {
+                if (_brightValue != null) _brightValue.text = Mathf.RoundToInt(v).ToString();
+                if (!_syncing) _wheel.SetValue(v / 100f);
+            });
+            _brightValue = MenuWidgets.Text(brightRow.transform, Mathf.RoundToInt(bright).ToString(),
+                                            MenuWidgets.Small, MenuWidgets.Dim);
+            MenuWidgets.Size(_brightValue.gameObject, 50f, 28f);
 
-            _wheel.Show(colour);
+            // A controller reaches the wheel by going up from the first channel, and comes back down to it.
+            PadNavigator.Link(_channels[0].gameObject, Vector2.up, wheelHost);
+            PadNavigator.Link(wheelHost, Vector2.down, _channels[0].gameObject);
+
+            _wheel.Show(color);
             _wheel.Picked = picked => FromWheel(picked, readout);
         }
 
-        // One colour is the source of truth and both controls write it, with a guard so echoing a change back
+        // One color is the source of truth and both controls write it, with a guard so echoing a change back
         // into the other cannot loop.
-        private static void FromWheel(Color colour, TextMeshProUGUI readout)
+        private static void FromWheel(Color color, TextMeshProUGUI readout)
         {
             if (_syncing) return;
             _syncing = true;
 
             for (int i = 0; i < 3; i++)
             {
-                float channel = i == 0 ? colour.r : i == 1 ? colour.g : colour.b;
+                float channel = i == 0 ? color.r : i == 1 ? color.g : color.b;
                 _channels[i].SetValueWithoutNotify(channel * 255f);
                 _channelValues[i].text = Mathf.RoundToInt(channel * 255f).ToString();
             }
 
-            Paint(colour, readout);
+            ShowBright(color);
+            Paint(color, readout);
             _syncing = false;
         }
 
@@ -178,27 +202,37 @@ namespace ClosingCircle.Visual.Menu
             if (_syncing) return;
             _syncing = true;
 
-            var colour = new Color(_channels[0].value / 255f, _channels[1].value / 255f,
+            var color = new Color(_channels[0].value / 255f, _channels[1].value / 255f,
                                    _channels[2].value / 255f);
 
             for (int i = 0; i < 3; i++) _channelValues[i].text = Mathf.RoundToInt(_channels[i].value).ToString();
 
-            _wheel.Show(colour);
-            Paint(colour, readout);
+            _wheel.Show(color);
+            ShowBright(color);
+            Paint(color, readout);
             _syncing = false;
         }
 
-        private static void Paint(Color colour, TextMeshProUGUI readout)
+        private static void ShowBright(Color color)
         {
-            if (_swatch != null) _swatch.color = colour;
-            if (readout != null) readout.text = Channels(colour);
+            if (_bright == null) return;
+
+            float bright = Mathf.Max(color.r, Mathf.Max(color.g, color.b)) * 100f;
+            _bright.SetValueWithoutNotify(bright);
+            if (_brightValue != null) _brightValue.text = Mathf.RoundToInt(bright).ToString();
+        }
+
+        private static void Paint(Color color, TextMeshProUGUI readout)
+        {
+            if (_swatch != null) _swatch.color = color;
+            if (readout != null) readout.text = Channels(color);
 
             DisplaySettings now = ClientDisplay.Effective();
-            now.Colour = colour;
+            now.Color = color;
             ClientDisplay.Apply(now);
         }
 
-        private static void Store(Color colour, Slider opacity, Slider height, Slider fade, Slider blur)
+        private static void Store(Color color, Slider opacity, Slider height, Slider fade, Slider blur)
         {
             DisplaySettings now = ClientDisplay.Effective();
 
@@ -233,7 +267,20 @@ namespace ClosingCircle.Visual.Menu
             GameObject importRow = LineRow(parent);
             import = MenuWidgets.Field(importRow.transform, string.Empty, 440f, null);
 
-            MenuWidgets.Press(importRow.transform, "Paste", () => import.text = GUIUtility.systemCopyBuffer);
+            // A controller has no clipboard to reach for, so Paste opens a keyboard instead, starting from
+            // whatever the clipboard does hold.
+            MenuWidgets.Press(importRow.transform, "Paste", () =>
+            {
+                string copied = GUIUtility.systemCopyBuffer;
+
+                if (!GameFacade.UsingGamepad) import.text = copied;
+                else if (PadKeyboard.Wanted) PadKeyboard.Open(import, copied);
+                else
+                {
+                    import.text = copied;
+                    import.ActivateInputField();
+                }
+            });
 
             MenuWidgets.Press(importRow.transform, "Import", () =>
             {
@@ -255,13 +302,16 @@ namespace ClosingCircle.Visual.Menu
         {
             Head(parent, "Zone", "Sends rc closingCircle set");
 
+            Baseline.Clear();
+            Captions.Clear();
+
             Toggle(parent, "Circle enabled", ZoneService.Enabled, "EnableCircle");
             Toggle(parent, "Solid wall", ZoneService.Solid, "Solid");
             Toggle(parent, "Announce stages", ZoneService.Announce, "Announce");
             Toggle(parent, "Force server look", ZoneService.ForceDisplay, "ForceDisplay");
 
             GameObject shapeRow = LineRow(parent);
-            Caption(shapeRow.transform, "Shape", 230f, Dirty("Shape"));
+            Captions["Shape"] = Caption(shapeRow.transform, "Shape", 230f, Dirty("Shape"));
             string shape = Staged("Shape", ZoneShape.Name(ZoneService.Shape.Sides));
             MenuWidgets.Choose(shapeRow.transform, Shapes, IndexOf(Shapes, shape), 200f,
                               value => Stage("Shape", value));
@@ -272,12 +322,12 @@ namespace ClosingCircle.Visual.Menu
             Admin(parent, "Rotation", ZoneService.Shape.Rotation, "Rotation");
 
             GameObject bisectorRow = LineRow(parent);
-            Caption(bisectorRow.transform, "Bisector", 230f, Dirty("Bisector"));
+            Captions["Bisector"] = Caption(bisectorRow.transform, "Bisector", 230f, Dirty("Bisector"));
             MenuWidgets.Field(bisectorRow.transform, Staged("Bisector", Bisector()), 260f,
                               value => Stage("Bisector", value));
 
             GameObject centerRow = LineRow(parent);
-            Caption(centerRow.transform, "Start center", 230f, Dirty("StartCenter"));
+            Captions["StartCenter"] = Caption(centerRow.transform, "Start center", 230f, Dirty("StartCenter"));
             MenuWidgets.Field(centerRow.transform, Staged("StartCenter", Point(ZoneService.Plan.StartCenter)),
                               260f, value => Stage("StartCenter", value));
 
@@ -324,11 +374,24 @@ namespace ClosingCircle.Visual.Menu
             ZonePanel.Refresh();
         }
 
+        // Back on the server's own value, a setting is no longer a change, however it got there: put back by
+        // hand, or a field the controller only passed over.
         private static void Stage(string key, object value)
         {
-            Pending[key] = value;
+            object baseline;
+            if (Baseline.TryGetValue(key, out baseline) && Same(baseline, value)) Pending.Remove(key);
+            else Pending[key] = value;
+
+            TextMeshProUGUI caption;
+            if (Captions.TryGetValue(key, out caption) && caption != null)
+                caption.color = Pending.ContainsKey(key) ? MenuWidgets.Accent : MenuWidgets.Ink;
+
             MarkPending();
         }
+
+        // Compared as the text that would be sent, so 0.8 and 0.80 or a stray space are the same value.
+        private static bool Same(object a, object b) =>
+            MenuCommands.Value(a).Trim().ToUpperInvariant() == MenuCommands.Value(b).Trim().ToUpperInvariant();
 
         private static void MarkPending()
         {
@@ -354,20 +417,24 @@ namespace ClosingCircle.Visual.Menu
 
         private static bool Dirty(string key) => Pending.ContainsKey(key);
 
+        // The fallback is always the live value, which makes this the place the baseline is learned.
         private static string Staged(string key, string fallback)
         {
+            Baseline[key] = fallback;
             object value;
             return Pending.TryGetValue(key, out value) ? value.ToString() : fallback;
         }
 
         private static float Staged(string key, float fallback)
         {
+            Baseline[key] = fallback;
             object value;
             return Pending.TryGetValue(key, out value) && value is float number ? number : fallback;
         }
 
         private static bool Staged(string key, bool fallback)
         {
+            Baseline[key] = fallback;
             object value;
             return Pending.TryGetValue(key, out value) && value is bool flag ? flag : fallback;
         }
@@ -612,8 +679,7 @@ namespace ClosingCircle.Visual.Menu
 
             if (!AdminAccess.Refused) return;
 
-            Note(parent, "No reply, so this server does not consider you an admin. If it uses a password, " +
-                         "enter it here.");
+            Note(parent, "The server does not consider you an admin. If it uses a password, enter it here.");
 
             GameObject login = LineRow(parent);
             TMP_InputField password = MenuWidgets.Field(login.transform, string.Empty, 320f, null);
@@ -654,7 +720,7 @@ namespace ClosingCircle.Visual.Menu
         }
 
         // The height matters: a LayoutElement beats what the children want, so a row holding something taller
-        // than it says is centered in its own band and spills over its neighbours in both directions.
+        // than it says is centered in its own band and spills over its neighbors in both directions.
         private static GameObject LineRow(Transform parent, float height = 38f)
         {
             GameObject row = MenuWidgets.Node("Row", parent);
@@ -679,10 +745,12 @@ namespace ClosingCircle.Visual.Menu
         }
 
         private static Slider Row(Transform parent, string title, float min, float max, float value,
-                                  string format, System.Action<float> changed, bool pending = false)
+                                  string format, System.Action<float> changed, bool pending = false,
+                                  string key = null)
         {
             GameObject row = LineRow(parent);
-            Caption(row.transform, title, 230f, pending);
+            TextMeshProUGUI caption = Caption(row.transform, title, 230f, pending);
+            if (key != null) Captions[key] = caption;
 
             TextMeshProUGUI readout = null;
             Slider bar = MenuWidgets.Bar(row.transform, min, max, value, v =>
@@ -706,20 +774,20 @@ namespace ClosingCircle.Visual.Menu
             float shown = range.Shown(Staged(key, wire));
 
             Row(parent, title, range.SliderMin, range.SliderMax, shown, "0",
-                v => Stage(key, range.Wire(v)), Dirty(key));
+                v => Stage(key, range.Wire(v)), Dirty(key), key);
         }
 
         private static void Toggle(Transform parent, string title, bool on, string key)
         {
             GameObject row = LineRow(parent);
-            Caption(row.transform, title, 230f, Dirty(key));
+            Captions[key] = Caption(row.transform, title, 230f, Dirty(key));
             MenuWidgets.Check(row.transform, Staged(key, on), value => Stage(key, value));
         }
 
         private static void Send(string command)
         {
-            GameFacade.Execute(command, logResult: false);
             ZonePanel.Sends(command);
+            ServerLink.Command(command);
         }
 
         private static CenterMode Mode(string name)
@@ -732,9 +800,9 @@ namespace ClosingCircle.Visual.Menu
             return CenterMode.Bisector;
         }
 
-        private static string Channels(Color colour) =>
-            $"{Mathf.RoundToInt(colour.r * 255f)}, {Mathf.RoundToInt(colour.g * 255f)}, " +
-            $"{Mathf.RoundToInt(colour.b * 255f)}";
+        private static string Channels(Color color) =>
+            $"{Mathf.RoundToInt(color.r * 255f)}, {Mathf.RoundToInt(color.g * 255f)}, " +
+            $"{Mathf.RoundToInt(color.b * 255f)}";
 
         private static string Point(Vector2 point) => $"{point.x:0.#},{point.y:0.#}";
 

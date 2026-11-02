@@ -78,7 +78,7 @@ Shader "ClosingCircle/Wall"
 
             #define TAP_COUNT 12
 
-            // Half a metre of slack, so a surface at the same depth as the wall is not mistaken for one in
+            // Half a meter of slack, so a surface at the same depth as the wall is not mistaken for one in
             // front of it and rejected along a silhouette.
             #define DEPTH_SLACK 0.5
 
@@ -115,12 +115,12 @@ Shader "ClosingCircle/Wall"
 
                     // A tap nearer than the wall belongs to something between the camera and the boundary.
                     // Smearing that across the wall is what made trees inside the circle look doubled.
-                    half3 colour = eye < wallEye - DEPTH_SLACK ? center : SampleSceneColor(uv);
+                    half3 color = eye < wallEye - DEPTH_SLACK ? center : SampleSceneColor(uv);
 
                     // Falling off toward the rim is the difference between a gaussian and a box average.
                     half w = exp(-2.0 * radius * radius);
 
-                    sum += colour * w;
+                    sum += color * w;
                     weight += w;
                 }
 
@@ -138,8 +138,8 @@ Shader "ClosingCircle/Wall"
                 half3 flatRGB = _BaseColor.rgb;
                 half flatA = _BaseColor.a;
 
-                // Frosted: the blurred scene tinted by the wall colour rather than multiplied by it. A
-                // multiply zeroes whatever channels the tint is low in, which drained the colour out of
+                // Frosted: the blurred scene tinted by the wall color rather than multiplied by it. A
+                // multiply zeroes whatever channels the tint is low in, which drained the color out of
                 // everything seen through a red wall.
                 half3 frosted = Frost(screenUV, wallEye, _Blur);
                 half3 frostRGB = lerp(frosted, _BaseColor.rgb, _BaseColor.a);
@@ -155,5 +155,7 @@ Shader "ClosingCircle/Wall"
         }
     }
 
-    Fallback "Universal Render Pipeline/Unlit"
+    // Off on purpose. HBox strips the compiled code of any mod shader that names a fallback, which would leave
+    // the wall drawing as plain URP Unlit with no blur.
+    Fallback Off
 }

@@ -1,9 +1,10 @@
 using ClosingCircle.Core;
+using ClosingCircle.Sync;
+using ClosingCircle.Systems;
 
-// The panel's admin probe. It changes nothing and says nothing a player would see: its whole purpose is that
-// the server answers at all, because RequestCommandExecute stays silent for anyone who is not an admin.
-//
-// The reply also carries the current plan, since an admin about to open the panel is exactly who needs it.
+// The rc half of the panel's admin probe. A probe request is answered from AdminRegistry, which cannot know about
+// a password login from an earlier round. The game only runs rc commands for logged-in admins, so reaching here
+// proves the login: the player is added and told with a message, and nothing appears in chat.
 
 namespace ClosingCircle.ConsoleCommands
 {
@@ -20,8 +21,8 @@ namespace ClosingCircle.ConsoleCommands
 
         public void Execute(int playerId, string[] args)
         {
-            Sync.PlanBroadcaster.PushTo(playerId);
-            GameFacade.Reply(playerId, "you have admin tools for the circle.");
+            AdminRegistry.Grant(playerId);
+            GameFacade.SendToPlayer(playerId, ModMessages.Granted, string.Empty);
         }
     }
 }

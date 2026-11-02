@@ -18,6 +18,10 @@ bin/
 .vs/
 .idea/
 
+# HBox: the mod definition and its build output belong to the project the repo is cloned into.
+/mod.asset
+Build~/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -1,61 +1,26 @@
 using ClosingCircle.Core;
 using ClosingCircle.Domain;
-using ClosingCircle.Systems;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Server side. Sends the authoritative zone to clients whenever it changes, so an rc edit mid-round does not
-// leave everyone drawing yesterday's plan.
+// Server side. Keeps the authoritative zone in the synced session store whenever it changes, so an rc edit
+// mid-round does not leave everyone drawing yesterday's plan.
 //
-// Catching up a client who arrived after the last push matters more than it looks: without the plan they fall
-// back on what their own config built, where no stage is resolved and every center reads as its placeholder, so
-// they watch the zone close on the wrong place entirely.
+// The store also hands the whole of it to anyone who connects later. That matters more than it looks: without the
+// plan a late client falls back on what its own config built, where no stage is resolved and every center reads
+// as its placeholder, so they watch the zone close on the wrong place entirely.
 
 namespace ClosingCircle.Sync
 {
     public static class PlanBroadcaster
     {
-        // A connecting client is still loading the map, and its own copy of the mod is not listening yet, so a
-        // single push lands on nothing. There is no ack channel, so try a few times and stop.
-        private static readonly float[] Attempts = { 5f, 15f, 30f };
-
         private static int _sentRevision = -1;
 
-        // Everyone connected, against when their catch-up clock started. Held apart from the retry state so a
-        // round change can re-queue the people already watching, who will never connect again to trigger it.
-        private static readonly Dictionary<int, float> Connected = new Dictionary<int, float>();
-
-        // Who still needs the plan, against the index of their next attempt.
-        private static readonly Dictionary<int, int> Pending = new Dictionary<int, int>();
-
-        private static readonly List<int> Scratch = new List<int>();
-
-        public static void Reset()
-        {
-            _sentRevision = -1;
-            Pending.Clear();
-
-            // A new round means a new plan, and the client loading into it can miss the round-start broadcast
-            // exactly as a joining one does.
-            Scratch.Clear();
-            foreach (KeyValuePair<int, float> player in Connected) Scratch.Add(player.Key);
-
-            for (int i = 0; i < Scratch.Count; i++) Queue(Scratch[i]);
-        }
-
-        public static void OnConnected(int playerId) => Queue(playerId);
-
-        public static void OnLeft(int playerId)
-        {
-            Connected.Remove(playerId);
-            Pending.Remove(playerId);
-        }
+        public static void Reset() => _sentRevision = -1;
 
         // Called from the round clock. Cheap: an int compare on every frame, work only when something moved.
         public static void Step()
         {
-            CatchUp();
-
             if (_sentRevision == ZoneService.Revision) return;
 
             _sentRevision = ZoneService.Revision;
@@ -64,62 +29,9 @@ namespace ClosingCircle.Sync
 
         public static void PushToAll()
         {
-            foreach (string chunk in Chunks())
-                GameFacade.Execute($"serverAdmin quietBroadcastMessage {chunk}", logResult: false);
-
-            Logger.Log($"Pushed zone revision {ZoneService.Revision} to all clients.", LogLevel.DEBUG);
+            if (GameFacade.PublishPlan(PlanCodec.Encode(Capture())))
+                Logger.Log($"Published zone revision {ZoneService.Revision}.", LogLevel.DEBUG);
         }
-
-        // The spawn and preview paths. Both also settle the retries: they have the plan now.
-        public static void PushTo(int playerId)
-        {
-            if (PlayerRegistry.IsBot(playerId)) return;
-
-            Pending.Remove(playerId);
-            Send(playerId);
-        }
-
-        private static void Queue(int playerId)
-        {
-            // A bot has no client to draw anything and cannot be sent a private message, so queueing one only
-            // buys a refused command per retry.
-            if (PlayerRegistry.IsBot(playerId)) return;
-
-            Connected[playerId] = Time.time;
-            Pending[playerId] = 0;
-        }
-
-        private static void CatchUp()
-        {
-            if (Pending.Count == 0) return;
-
-            Scratch.Clear();
-            foreach (KeyValuePair<int, int> player in Pending)
-                if (Time.time - Connected[player.Key] >= Attempts[player.Value]) Scratch.Add(player.Key);
-
-            for (int i = 0; i < Scratch.Count; i++)
-            {
-                int playerId = Scratch[i];
-                int next = Pending[playerId] + 1;
-
-                if (next < Attempts.Length) Pending[playerId] = next;
-                else Pending.Remove(playerId);
-
-                // Send rather than PushTo, which would drop the attempts still to come.
-                Send(playerId);
-            }
-        }
-
-        private static void Send(int playerId)
-        {
-            foreach (string chunk in Chunks())
-                GameFacade.Execute($"serverAdmin quietPrivateMessage {playerId} {chunk}", logResult: false);
-
-            Logger.Log($"Pushed zone revision {ZoneService.Revision} to player {playerId}.", LogLevel.DEBUG);
-        }
-
-        private static string[] Chunks() =>
-            PlanCodec.Chunk(PlanCodec.Encode(Capture()), ZoneService.Revision);
 
         public static ZoneState Capture()
         {
@@ -143,7 +55,13 @@ namespace ClosingCircle.Sync
                 OpacityPercent = ZoneService.Opacity * 100f,
                 Height = ZoneService.Height,
                 Fade = ZoneService.Fade,
-                Blur = ZoneService.Blur
+                Blur = ZoneService.Blur,
+                Announce = ZoneService.Announce,
+                Damage = ZoneService.Damage,
+                Spread = ZoneService.Spread,
+                HasBisector = ZoneService.HasBisector,
+                BisectorPoint = ZoneService.BisectorPoint,
+                BisectorHeading = ZoneService.BisectorHeading
             };
         }
     }

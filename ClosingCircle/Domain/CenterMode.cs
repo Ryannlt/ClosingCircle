@@ -3,7 +3,7 @@ namespace ClosingCircle.Domain
     // Ordinals go over the wire in PlanCodec, so a new mode is appended rather than inserted.
     public enum CenterMode
     {
-        // The center written in the config, which is the default and today's behaviour.
+        // The center written in the config, which is the default and today's behavior.
         Fixed,
 
         // Anywhere along a configured fair line, which keeps two equidistant spawns equidistant.

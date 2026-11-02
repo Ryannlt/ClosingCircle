@@ -15,7 +15,7 @@ namespace ClosingCircle.Visual
     public static class PlanPreview
     {
         // Kept below the real wall's opacity because several rings overlap: the preview follows every other
-        // look setting exactly, but at full opacity a four stage plan is a solid block of colour.
+        // look setting exactly, but at full opacity a four stage plan is a solid block of color.
         private const float OpacityShare = 0.6f;
 
         // Ground is sampled per ring vertex, so terrain can still bulge above the straight line between two
@@ -55,7 +55,7 @@ namespace ClosingCircle.Visual
 
             // A preview that stays on screen while an admin tunes the zone has to follow the tuning, and it has
             // to drop a stage the moment it has run.
-            // LookVersion as well as Revision, so a colour or height changed while the preview is up is
+            // LookVersion as well as Revision, so a color or height changed while the preview is up is
             // reflected straight away rather than at the next plan edit.
             if (_builtRevision != ZoneService.Revision || _builtLook != ClientDisplay.LookVersion ||
                 _builtFrom != from || _builtCount != count)

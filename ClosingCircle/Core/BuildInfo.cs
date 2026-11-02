@@ -14,7 +14,7 @@ namespace ClosingCircle.Core
         // Keep in step with the version in the uMod export profile, which is what the workshop shows.
         public const string Version = "1.1.0";
 
-        public const string Built = "2026-10-07";
+        public const string Built = "2026-10-08";
 
         public static string Line => $"{Name} {Version}   by {Author}   built {Built}";
     }

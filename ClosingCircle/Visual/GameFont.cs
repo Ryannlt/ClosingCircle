@@ -5,7 +5,7 @@ using UnityEngine;
 // that looks nothing like the rest of the HUD.
 //
 // Assigns only the font asset, never the shared material: taking the material as well would inherit whatever
-// colour and outline that label happened to have.
+// color and outline that label happened to have.
 
 namespace ClosingCircle.Visual
 {

@@ -13,7 +13,7 @@ namespace ClosingCircle.Domain
         public CenterMode Mode;
 
         // The center as written. Kept apart from Center so resolving never destroys the configuration and a
-        // second round cannot randomise from the first round's result.
+        // second round cannot randomize from the first round's result.
         public Vector2 ConfiguredCenter;
 
         // Set once the center has been decided for this round, so a stage is never re-rolled mid-close.

@@ -1,3 +1,4 @@
+using ClosingCircle.Core;
 using ClosingCircle.Domain;
 using ClosingCircle.Systems;
 using TMPro;
@@ -47,8 +48,10 @@ namespace ClosingCircle.Visual
 
         // Dim and unpanelled, so it reads as a note rather than another pill competing with the two above it.
         private const float HintFontSize = 15f;
-        private const string Hint = "PRESS F3 FOR CIRCLE SETTINGS";
-        private static readonly Color HintColour = new Color(1f, 1f, 1f, 0.72f);
+        // Rebuilt when the player swaps between keyboard and controller, and now and then besides, since the
+        // label follows the player's own binds.
+        private const float HintRefreshEvery = 5f;
+        private static readonly Color HintColor = new Color(1f, 1f, 1f, 0.72f);
 
         private static GameObject _object;
         private static Pill _size;
@@ -57,6 +60,10 @@ namespace ClosingCircle.Visual
 
         private static Transform _topBar;
         private static bool _attached;
+
+        private static string _hintText;
+        private static bool _hintForPad;
+        private static float _nextHintAt;
         private static float _nextSearchAt;
 
         private static float _top = TopOffset;
@@ -161,7 +168,7 @@ namespace ClosingCircle.Visual
 
             // A hotkey nobody knows about is a feature nobody uses, so it is advertised until it has been
             // used once and then never again.
-            _hint.Apply(ClientDisplay.SeenPanel ? null : Hint);
+            _hint.Apply(ClientDisplay.SeenPanel ? null : HintText());
             if (_hint.Visible) _hint.Place(0f, top + _size.Height + Gap);
         }
 
@@ -205,6 +212,20 @@ namespace ClosingCircle.Visual
             return _top;
         }
 
+        private static string HintText()
+        {
+            bool pad = GameFacade.UsingGamepad;
+
+            if (_hintText == null || pad != _hintForPad || Time.unscaledTime >= _nextHintAt)
+            {
+                _hintForPad = pad;
+                _nextHintAt = Time.unscaledTime + HintRefreshEvery;
+                _hintText = $"PRESS {GameFacade.PanelKeyLabel().ToUpperInvariant()} FOR CIRCLE SETTINGS";
+            }
+
+            return _hintText;
+        }
+
         // Split, because the two states want different things said: mid close the useful number is where it is
         // heading, and between stages it is how long you have left.
         private static string DescribeSchedule(float timeRemaining)
@@ -243,12 +264,32 @@ namespace ClosingCircle.Visual
         // not be up when the mod first ticks.
         private static void SearchForGameUi()
         {
-            if ((_attached && GameFont.Current != null) || Time.time < _nextSearchAt) return;
+            if ((_attached && _topBar != null && GameFont.Current != null) || Time.time < _nextSearchAt) return;
 
             _nextSearchAt = Time.time + 1f;
 
             if (!_attached) Attach();
+            else if (_topBar == null && _object != null && _object.transform.parent != null) FollowTopBar();
             if (GameFont.Current == null) AdoptGameFont();
+        }
+
+        // The bar can come up after our pills have joined the canvas, so it is looked for again until found.
+        private static void FollowTopBar()
+        {
+            _topBar = FindTopBar(_object.transform.parent);
+            if (_topBar != null) Logger.Log($"HUD now follows '{TopBarName}'.", LogLevel.DEBUG);
+        }
+
+        // At any depth, because the beta's canvas no longer holds the bar as a direct child, and inactive ones
+        // included, because it is switched off on the spawn screens the mod often loads into.
+        private static Transform FindTopBar(Transform canvas)
+        {
+            Transform[] all = canvas.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i].name == TopBarName) return all[i];
+
+            GameObject loose = GameObject.Find(TopBarName);
+            return loose != null ? loose.transform : null;
         }
 
         private static void Attach()
@@ -256,7 +297,7 @@ namespace ClosingCircle.Visual
             GameObject canvas = GameObject.Find(CanvasName);
             if (canvas == null) return;
 
-            Transform bar = canvas.transform.Find(TopBarName);
+            Transform bar = FindTopBar(canvas.transform);
 
             _object.transform.SetParent(canvas.transform, false);
 
@@ -346,7 +387,7 @@ namespace ClosingCircle.Visual
 
             pill.Label = label.AddComponent<TextMeshProUGUI>();
             pill.Label.fontSize = panelled ? FontSize : HintFontSize;
-            pill.Label.color = panelled ? Color.white : HintColour;
+            pill.Label.color = panelled ? Color.white : HintColor;
             pill.Label.alignment = TextAlignmentOptions.Center;
             pill.Label.enableWordWrapping = false;
             pill.Label.raycastTarget = false;

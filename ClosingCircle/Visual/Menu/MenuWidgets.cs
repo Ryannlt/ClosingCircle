@@ -36,10 +36,10 @@ namespace ClosingCircle.Visual.Menu
             return node;
         }
 
-        public static Image Panel(GameObject node, Color colour)
+        public static Image Panel(GameObject node, Color color)
         {
             Image image = node.AddComponent<Image>();
-            image.color = colour;
+            image.color = color;
             return image;
         }
 
@@ -82,7 +82,7 @@ namespace ClosingCircle.Visual.Menu
             return element;
         }
 
-        public static TextMeshProUGUI Text(Transform parent, string text, float size, Color colour,
+        public static TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
                                            TextAlignmentOptions alignment = TextAlignmentOptions.Left)
         {
             GameObject node = Node("Label", parent);
@@ -90,7 +90,7 @@ namespace ClosingCircle.Visual.Menu
             var label = node.AddComponent<TextMeshProUGUI>();
             label.text = text;
             label.fontSize = size;
-            label.color = colour;
+            label.color = color;
             label.alignment = alignment;
             label.enableWordWrapping = false;
             label.raycastTarget = false;
@@ -129,13 +129,13 @@ namespace ClosingCircle.Visual.Menu
             var background = button.GetComponent<Image>();
             if (background != null)
             {
-                Color colour = background.color;
-                background.color = new Color(colour.r, colour.g, colour.b, on ? 1f : 0.35f);
+                Color color = background.color;
+                background.color = new Color(color.r, color.g, color.b, on ? 1f : 0.35f);
             }
         }
 
         // A button that owns a bool, rather than a uGUI Toggle: the Toggle's own graphics need more wiring than
-        // the behaviour is worth, and this way the tick is drawn the same way everywhere.
+        // the behavior is worth, and this way the tick is drawn the same way everywhere.
         public static Button Check(Transform parent, bool on, Action<bool> changed)
         {
             GameObject node = Node("Check", parent);

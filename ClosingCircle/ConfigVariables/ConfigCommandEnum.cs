@@ -21,6 +21,7 @@ namespace ClosingCircle.ConfigVariables
         Blur,
         Announce,
         Bisector,
-        Spread
+        Spread,
+        PushMode
     }
 }

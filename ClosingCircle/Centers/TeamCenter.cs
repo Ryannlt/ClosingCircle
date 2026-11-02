@@ -1,6 +1,6 @@
 using ClosingCircle.Domain;
 using ClosingCircle.Systems;
-using HoldfastSharedMethods;
+using Holdfast.Modding;
 using System.Collections.Generic;
 using UnityEngine;
 

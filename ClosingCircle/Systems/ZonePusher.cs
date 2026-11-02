@@ -3,13 +3,15 @@ using ClosingCircle.Domain;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Walks players back inside when the zone is solid. Server side, so it binds every client including anyone not
+// Puts players back inside when the zone is solid. Server side, so it binds every client including anyone not
 // running the mod, which is what makes it the real enforcement and leaves the collider as the thing that stops
 // modded clients ever needing it.
 //
-// Teleport is the only way a mod can move a player, and as a single jump it would be exactly wrong: disorienting
-// to the person moved, and hard to shoot for everyone else. Many small steps instead, at a rate set against the
-// network: Competitive sends a nearby player or vehicle up to 64 times a second.
+// Two ways to do it (PushMode). Velocity, the default, launches the player back toward the boundary with the
+// game's push command, so the game moves them itself and its own collisions keep them out of walls. Teleport walks
+// them in instead. As a single jump that would be exactly wrong, disorienting to the person moved and hard to
+// shoot for everyone else, so it takes many small steps at a rate set against the network: Competitive sends a
+// nearby player or vehicle up to 64 times a second.
 
 namespace ClosingCircle.Systems
 {
@@ -19,7 +21,7 @@ namespace ClosingCircle.Systems
         // shows several frames of drift before each correction.
         private const float StepSeconds = 1f / 30f;
 
-        // Metres per second the zone gains on somebody, over and above whatever they are doing themselves.
+        // Meters per second the zone gains on somebody, over and above whatever they are doing themselves.
         private const float PushSpeed = 4f;
 
         // Below this the collider has it covered and the difference is sampling noise, not a player out of
@@ -46,6 +48,14 @@ namespace ClosingCircle.Systems
         // worse than leaving them out.
         private const float MaxStepUp = 1f;
 
+        // A launch lasts a little longer than the gap between launches, so a player still outside is never left
+        // coasting between two of them.
+        private const float LaunchInterval = 0.25f;
+        private const float LaunchSeconds = 0.3f;
+
+        // Meters per second toward the boundary. Faster than the walk, so it wins against somebody running out.
+        private const float LaunchSpeed = 6f;
+
         // The same layers MDS avoids when steering bots around the map.
         private static readonly int ObstacleMask = LayerMask.GetMask("Static Environment", "Damageable Collider");
 
@@ -64,17 +74,26 @@ namespace ClosingCircle.Systems
 
         private static float _nextStepAt;
         private static float _lastStepAt;
+        private static float _nextLaunchAt;
 
         public static void Reset()
         {
             History.Clear();
             _nextStepAt = 0f;
             _lastStepAt = 0f;
+            _nextLaunchAt = 0f;
         }
 
         public static void Step(ZoneSnapshot zone)
         {
             if (!ZoneService.Solid) return;
+
+            if (ZoneService.PushMode == PushMode.Velocity)
+            {
+                Launch(zone);
+                return;
+            }
+
             if (Time.time < _nextStepAt) return;
 
             // Measured rather than assumed, so a frame hitch moves people the distance they should have gone.
@@ -143,6 +162,37 @@ namespace ClosingCircle.Systems
             // All three blocked. Skipping is safe rather than final: the zone keeps shrinking and the geometry
             // around them changes. Remember where they are so the next estimate is not polluted by the gap.
             Remember(playerId, flat, Vector2.zero, outward);
+        }
+
+        private static void Launch(ZoneSnapshot zone)
+        {
+            if (Time.time < _nextLaunchAt) return;
+            _nextLaunchAt = Time.time + LaunchInterval;
+
+            Scratch.Clear();
+            foreach (KeyValuePair<int, PlayerRegistry.Entry> player in PlayerRegistry.All)
+                Scratch.Add(player.Key);
+
+            for (int i = 0; i < Scratch.Count; i++)
+            {
+                int playerId = Scratch[i];
+
+                // The same exemptions as the walk: spawned outside, or flying the round as a camera.
+                if (ZoneEnforcer.Exempt(playerId)) continue;
+                if (!PlayerRegistry.TryGetPosition(playerId, out Vector3 position)) continue;
+
+                var flat = new Vector2(position.x, position.z);
+                if (ZoneService.Contains(zone, flat)) continue;
+
+                Vector2 target = ZoneService.NearestInside(zone, flat, Inset);
+                float remaining = Vector2.Distance(flat, target);
+                if (remaining <= OutsideMargin) continue;
+
+                Vector2 inward = (target - flat) / remaining;
+                GameFacade.Push(playerId, new Vector3(inward.x, 0f, inward.y) * LaunchSpeed, LaunchSeconds);
+                Logger.Log($"Pushed player {playerId} back toward the zone from {remaining:0.0} m outside.",
+                           LogLevel.DEBUG);
+            }
         }
 
         // A horse keeps its momentum through a teleport, so without this the gallop simply outruns a fixed step

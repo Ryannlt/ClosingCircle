@@ -7,7 +7,7 @@ namespace ClosingCircle.Domain
 {
     public static class CenterMath
     {
-        // Squared metres, so it survives the scale these discs are measured at.
+        // Squared meters, so it survives the scale these discs are measured at.
         private const float Tangent = 0.01f;
 
         // How far a stage center may sit from the previous center while its circle stays inside the previous

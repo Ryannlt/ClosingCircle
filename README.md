@@ -36,7 +36,7 @@ Use `mod_variable` for every rotation or `mod_variable_local` for one. Written a
 | `EnableCircle` | `true` or `false` | `true` |
 | `Shape` | `Circle` `Triangle` `Square` `Pentagon` `Hexagon` `Heptagon` `Octagon`, or a side count of 3 or more | `Circle` |
 | `Rotation` | degrees to turn the shape | `0` |
-| `StartRadius` | metres from center to edge before the first stage | `200` |
+| `StartRadius` | meters from center to edge before the first stage | `200` |
 | `StartCenter` | `x,z`, or `CustomSpawns` to start on the map's spawns | `0,0` |
 | `AddStage` | see [Stages](#stages) | none |
 
@@ -47,16 +47,20 @@ Use `mod_variable` for every rotation or `mod_variable_local` for one. Written a
 | `Damage` | damage dealt on leaving the zone | `300` |
 | `RepeatSeconds` | seconds between repeat hits while outside, `0` for one hit per crossing | `0` |
 | `Solid` | `true` or `false`, a barrier along the boundary instead of damage | `false` |
+| `PushMode` | `Velocity` or `Teleport`, how a solid zone puts people back inside | `Velocity` |
 
-`Solid:true` never damages anyone. Leaving is prevented rather than punished, and players are walked back
-inside instead. Free roam passes through the boundary and is never slapped or pushed.
+`Solid:true` never damages anyone. Leaving is prevented rather than punished, and players are put back
+inside instead. `Velocity` launches them back toward the boundary with the game's push command, so they
+slide around rocks and walls on their own. `Teleport` walks them in with many small steps. Switch between
+the two mid-round with `rc closingCircle set PushMode Teleport` to compare. Free roam passes through the
+boundary and is never slapped or pushed.
 
 ### Fairness
 
 | Variable | Data | Default |
 | --- | --- | --- |
 | `Bisector` | `x,z,heading` in degrees clockwise from north, or `CustomSpawns` to take the line from the map's spawns | none |
-| `Spread` | 0 to 1, how much of the legal range a randomised center may use | `1` |
+| `Spread` | 0 to 1, how much of the legal range a randomized center may use | `1` |
 
 ### Appearance
 
@@ -64,7 +68,7 @@ inside instead. Free roam passes through the boundary and is never slapped or pu
 | --- | --- | --- |
 | `Color` | `r,g,b`, each 0 to 255 | `255,60,60` |
 | `Opacity` | 0 to 100 | `24` |
-| `Height` | metres the wall rises above the ground, 5 or more | `40` |
+| `Height` | meters the wall rises above the ground, 5 or more | `40` |
 | `Fade` | 0 to 1, the share of the height the wall fades over, counted from the top | `0.6` |
 | `Blur` | 0 to 100, how much the wall refracts what is behind it | `0` |
 | `Hud` | `true` or `false`, on-screen zone status for every player | `true` |
@@ -93,7 +97,7 @@ ClosingCircle:AddStage:<fromTime>,<toTime>,<radius>,<mode>
 Times are **seconds remaining in the round**, so `fromTime` is the larger number. The zone holds still until
 `fromTime`, slides to the new circle by `toTime`, then holds again.
 
-Radius means center to edge, so a square with radius 100 is a 200 metre box.
+Radius means center to edge, so a square with radius 100 is a 200 meter box.
 
 Every stage is kept **inside the one before it**, so the next zone is always reachable. A stage can only move
 its center by `previousRadius - thisRadius`. A stage that barely shrinks can barely move.
@@ -179,7 +183,7 @@ to the other.
 
 ## Runtime commands
 
-Admin commands over `rc`. **The game console reports each one as unrecognised** because it dispatches before
+Admin commands over `rc`. **The game console reports each one as unrecognized** because it dispatches before
 handing the command to mods. That message is expected. The real answer arrives as a private message.
 
 ### Stages
@@ -221,29 +225,52 @@ thing. Several pairs are checked in full before any are applied.
 `validate` reports `ERROR` for something that will not work, `WARNING` for something probably unintended, and
 `NOTE` for stages the fairness guard is holding in. It also runs once a round on its own and logs what it finds.
 
-`preview` lasts 15 seconds with no argument. It uses the same colour, height, fade and blur as the live wall
+`preview` lasts 15 seconds with no argument. It uses the same color, height, fade and blur as the live wall
 and follows them as they change.
 
-Any change made this way reaches every client immediately, and a player who joins later is caught up when they
-spawn. There is no `reload`, because the game only hands a mod its config at load.
+Any change made this way reaches every client immediately, and a player who joins later is caught up as soon
+as they join. There is no `reload`, because the game only hands a mod its config at load.
 
 ## The settings panel
 
-**F3** opens and closes it, and so does the X in its corner. Escape closes an open dropdown and otherwise
+**F3** opens and closes it, and so does the X in its corner. On a console there is no X, since there is no
+pointer to press it with. Escape closes an open dropdown and otherwise
 leaves the panel alone, so it stays up over the game's own menu.
+
+On a controller the panel opens with a chord the mod picks when it loads, the first of L1 + Share, R1 + Share,
+L3 + R3, L1 + R1 + up and L1 + R1 + down that your binds leave free. The log names it, and the hint shows it
+with your pad's own button names. Inside the panel:
+
+| Button | Does |
+| --- | --- |
+| D-pad or left stick | moves between controls, and changes a slider |
+| Cross / A | presses a button, ticks a box, opens a dropdown or a keyboard |
+| Circle / B | closes a dropdown or keyboard, and otherwise closes the panel |
+| L1 and R1 | the previous and next tab |
+
+The selected control has a thin gold box around it, around its whole row when the row has nothing else to
+select, and its text turns gold.
+
+The color wheel sits above the R, G, B and Bright sliders: press up from R to reach it, and down to come back.
+Press Cross on it to steer it with the d-pad, which moves the marker the way you push it, through the middle
+when that is the shorter way. Cross or Circle hands the d-pad back.
+
+Press Cross on a text field, or Paste under Settings, to type with an on-screen keyboard. Paste starts it
+from whatever is on the clipboard. Square deletes, Triangle adds a space, Options or the Done key enters the
+text, and Circle leaves the field as it was. On a console the system keyboard opens instead.
 
 Opening the panel tells the game a UI has focus, so your character does not read the keyboard while you type.
 
 | Tab | Who | Contents |
 | --- | --- | --- |
-| Display | Everyone | Colour, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
+| Display | Everyone | Color, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
 | Zone | Admin | Every setting above, staged and sent on Apply |
 | Stages | Admin | The stage list, a builder, and Clear all |
 | Actions | Admin | Preview, validate, status, re-send, and advance |
 
 Display settings are client side and are saved between rounds and servers. Nothing on the Zone tab is sent
-until **Apply**, since those settings are seen by everybody. Touched rows turn red, and **Revert** discards
-them. **Clear all** and **Advance** take a second press.
+until **Apply**, since those settings are seen by everybody. Changed rows turn red, and **Revert** discards
+them. A setting moved back to the server's value stops counting as a change. **Clear all** and **Advance** take a second press.
 
 The admin tabs unlock by asking the server whether you are an admin. A whitelisted admin unlocks with one
 press and nothing typed. If the server uses a password, a field appears for it.
@@ -261,7 +288,7 @@ The right pill disappears once the last stage has run. The pills sit under the g
 move up to fill the gap when that row is not shown.
 
 Beneath them, `PRESS F3 FOR CIRCLE SETTINGS` shows until the panel has been opened, and returns once per
-server session.
+server session. On a controller it names the pad chord instead.
 
 ## Example configs
 

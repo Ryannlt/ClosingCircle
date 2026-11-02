@@ -19,8 +19,6 @@ namespace ClosingCircle.Visual.Menu
         private const string ObjectName = "ClosingCirclePanel";
         private const string CanvasName = "Main Canvas";
 
-        private const KeyCode OpenKey = KeyCode.F3;
-
         // Above anything the game draws. Unity's ceiling is 32767, and the escape menu is the thing this has
         // to beat.
         private const int SortingOrder = 30000;
@@ -63,6 +61,7 @@ namespace ClosingCircle.Visual.Menu
         public static void Reset()
         {
             Close();
+            PadNavigator.Forget();
 
             // Unconditional rather than relying on Close: a panel open across a map change is torn down by the
             // assembly reload, not by us, so nothing would have released the flag.
@@ -86,13 +85,13 @@ namespace ClosingCircle.Visual.Menu
         // Driven from the client's frame callback, like everything else here.
         public static void Step()
         {
-            if (Input.GetKeyDown(OpenKey)) Toggle();
+            if (GameFacade.PanelKeyPressed()) Toggle();
 
             if (!_open) return;
 
             // Escape closes an open dropdown and nothing more. It deliberately does not close the panel: it
-            // is the key that opens the game's own menu, and the panel is meant to stay up over it. F3 and
-            // the X are the ways out.
+            // is the key that opens the game's own menu, and the panel is meant to stay up over it. The open
+            // key and the X are the ways out, and on a controller so is the back button.
             if (Input.GetKeyDown(KeyCode.Escape) && OverlayOpen)
             {
                 CloseOverlay();
@@ -102,6 +101,21 @@ namespace ClosingCircle.Visual.Menu
             // Re-asserted every frame because the game sets the cursor whenever its own state changes.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+
+            PadNavigator.Step(_window.transform as RectTransform, _overlayHost, _scroll);
+        }
+
+        // The controller's shoulder buttons step through the tabs, wrapping at either end.
+        public static void CycleCategory(int step)
+        {
+            if (Categories.Count == 0) return;
+
+            int index = 0;
+            for (int i = 0; i < Categories.Count; i++)
+                if (Categories[i].Name == _current) index = i;
+
+            index = (index + step + Categories.Count) % Categories.Count;
+            ShowCategory(Categories[index].Name);
         }
 
         public static void Toggle()
@@ -139,6 +153,7 @@ namespace ClosingCircle.Visual.Menu
             if (!_open) return;
 
             _open = false;
+            PadNavigator.Release();
             InputFocus.Release();
             CloseOverlay();
 
@@ -155,6 +170,16 @@ namespace ClosingCircle.Visual.Menu
             _wire.text = string.IsNullOrEmpty(command) ? BuildInfo.Line : command;
 
             _wire.color = string.IsNullOrEmpty(command) ? MenuWidgets.Faint : MenuWidgets.Ok;
+        }
+
+        // The server's answer to the last command, in the same line, so an admin sees what happened without
+        // anything reaching chat.
+        public static void Answered(string reply, bool ok)
+        {
+            if (_wire == null) return;
+
+            _wire.text = reply.Replace('\n', ' ');
+            _wire.color = ok ? MenuWidgets.Ok : MenuWidgets.Accent;
         }
 
         // Rebuilds the visible category, which is how a category reflects state that changed elsewhere: an
@@ -181,6 +206,7 @@ namespace ClosingCircle.Visual.Menu
             if (chosen == null) return;
 
             _current = chosen.Name;
+            PadNavigator.ClearLinks();
 
             for (int i = _paneHost.childCount - 1; i >= 0; i--) Object.Destroy(_paneHost.GetChild(i).gameObject);
 
@@ -285,6 +311,14 @@ namespace ClosingCircle.Visual.Menu
             heading.rectTransform.offsetMin = new Vector2(22f, 0f);
             heading.characterSpacing = 12f;
 
+            if (!GameFacade.OnConsole) BuildClose(title);
+
+            BuildBody();
+        }
+
+        // The X in the corner, for a mouse. A console has nothing to press it with, and the back button closes.
+        private static void BuildClose(GameObject title)
+        {
             GameObject close = MenuWidgets.Node("Close", title.transform);
             RectTransform closeRect = close.GetComponent<RectTransform>();
             closeRect.anchorMin = closeRect.anchorMax = new Vector2(1f, 0.5f);
@@ -298,7 +332,10 @@ namespace ClosingCircle.Visual.Menu
             TextMeshProUGUI cross = MenuWidgets.Text(close.transform, "X", MenuWidgets.Body, MenuWidgets.Faint,
                                                      TextAlignmentOptions.Center);
             MenuWidgets.Stretch(cross.rectTransform, 0f);
+        }
 
+        private static void BuildBody()
+        {
             // Rail
             GameObject rail = MenuWidgets.Node("Rail", _window.transform);
             MenuWidgets.Panel(rail, MenuWidgets.Rail);

@@ -43,9 +43,9 @@ namespace ClosingCircle.Domain
             return value == null ? string.Empty : value.ToString();
         }
 
-        // Colour is three 0-255 channels, the way the config writes it.
-        public static string SetColour(Color colour) =>
-            Set("Color", $"{Channel(colour.r)},{Channel(colour.g)},{Channel(colour.b)}");
+        // Color is three 0-255 channels, the way the config writes it.
+        public static string SetColor(Color color) =>
+            Set("Color", $"{Channel(color.r)},{Channel(color.g)},{Channel(color.b)}");
 
         public static string SetPoint(string key, Vector2 point) => Set(key, $"{N(point.x)},{N(point.y)}");
 

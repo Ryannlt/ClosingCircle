@@ -133,10 +133,10 @@ namespace ClosingCircle.Tests
             Assert.AreEqual("Hexagon", MenuCommands.Value("Hexagon"));
         }
 
-        // Every key the panel can stage has to be one the reader recognises, or a batch containing it would
+        // Every key the panel can stage has to be one the reader recognizes, or a batch containing it would
         // silently fall through to the single-value path and be applied as nonsense.
         [Test]
-        public void EveryRangedKeyIsRecognisedAsAKey()
+        public void EveryRangedKeyIsRecognizedAsAKey()
         {
             foreach (string key in SettingRanges.Keys) Assert.IsTrue(Known(key), key);
         }

@@ -4,19 +4,14 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// The wire format for pushing a zone to clients, and the chunking that gets it through a chat message.
-// Pure and Unity-free apart from Vector2, so every branch is covered by Editor tests.
+// The wire format for the zone the server keeps in the synced session store. Pure and Unity-free apart from
+// Vector2, so every branch is covered by Editor tests.
 
 namespace ClosingCircle.Sync
 {
     public static class PlanCodec
     {
-        public const string Marker = "[CC]";
         public const int Version = 6;
-
-        // Conservative. The client chat field caps at 255 and the server path is unmeasured, so this leaves
-        // room for the header and a wide margin rather than discovering the real cap during an event.
-        public const int MaxChunkLength = 100;
 
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
@@ -33,6 +28,10 @@ namespace ClosingCircle.Sync
               .Append(state.ColorB).Append(',').Append(N(state.OpacityPercent)).Append(',')
               .Append(N(state.Height)).Append(',').Append(N(state.Fade)).Append(',')
               .Append(N(state.Blur));
+            sb.Append("|sv:").Append(state.Announce ? 1 : 0).Append(',').Append(state.Damage).Append(',')
+              .Append(N(state.Spread)).Append(',').Append(state.HasBisector ? 1 : 0).Append(',')
+              .Append(N(state.BisectorPoint.x)).Append(',').Append(N(state.BisectorPoint.y)).Append(',')
+              .Append(N(state.BisectorHeading));
 
             if (state.Stages != null)
             {
@@ -99,6 +98,18 @@ namespace ClosingCircle.Sync
                         if (!F(v[6], out state.Blur)) return false;
                         break;
 
+                    case "sv":
+                        if (v.Length != 7) return false;
+                        state.Announce = v[0] == "1";
+                        if (!int.TryParse(v[1], NumberStyles.Integer, Invariant, out state.Damage)) return false;
+                        if (!F(v[2], out state.Spread)) return false;
+                        state.HasBisector = v[3] == "1";
+                        if (!F(v[4], out float bx) || !F(v[5], out float bz)) return false;
+                        state.BisectorPoint = new Vector2(bx, bz);
+                        if (!F(v[6], out state.BisectorHeading)) return false;
+                        state.HasSettings = true;
+                        break;
+
                     case "s":
                         if (v.Length != 7) return false;
                         var stage = new Stage();
@@ -128,49 +139,6 @@ namespace ClosingCircle.Sync
             }
 
             return state.Sides >= ZoneShape.MinSides;
-        }
-
-        // Header is <marker><sequence>.<index>/<count>: so a reassembler can tell a resend from a lost part.
-        public static string[] Chunk(string payload, int sequence)
-        {
-            int count = Mathf.Max(1, Mathf.CeilToInt((float)payload.Length / MaxChunkLength));
-            var parts = new string[count];
-
-            for (int i = 0; i < count; i++)
-            {
-                int start = i * MaxChunkLength;
-                int length = Mathf.Min(MaxChunkLength, payload.Length - start);
-                parts[i] = $"{Marker}{sequence}.{i}/{count}:{payload.Substring(start, length)}";
-            }
-
-            return parts;
-        }
-
-        public static bool TryReadChunk(string message, out int sequence, out int index, out int count,
-                                        out string body)
-        {
-            sequence = index = count = 0;
-            body = null;
-
-            if (string.IsNullOrEmpty(message) || !message.StartsWith(Marker)) return false;
-
-            // Split on the first colon only: the payload is full of them.
-            int colon = message.IndexOf(':');
-            if (colon < 0) return false;
-
-            string header = message.Substring(Marker.Length, colon - Marker.Length);
-            body = message.Substring(colon + 1);
-
-            string[] halves = header.Split('.');
-            if (halves.Length != 2) return false;
-
-            string[] fraction = halves[1].Split('/');
-            if (fraction.Length != 2) return false;
-
-            return int.TryParse(halves[0], NumberStyles.Integer, Invariant, out sequence)
-                   && int.TryParse(fraction[0], NumberStyles.Integer, Invariant, out index)
-                   && int.TryParse(fraction[1], NumberStyles.Integer, Invariant, out count)
-                   && count > 0 && index >= 0 && index < count;
         }
 
         private static string N(float value) => value.ToString("0.###", Invariant);

@@ -18,6 +18,10 @@ namespace ClosingCircle.Visual
         private const float TerrainStepSeconds = 0.2f;
         private const int MaxTerrainSamples = 16;
 
+        // The rim samples a handful of points, so a new hill coming under one of them changes the reading in a
+        // step. The wall eases to each new reading over about this long rather than jumping to it.
+        private const float GroundSettleSeconds = 0.75f;
+
         private static GameObject _object;
         private static MeshFilter _filter;
         private static MeshRenderer _renderer;
@@ -30,6 +34,9 @@ namespace ClosingCircle.Visual
         private static float _nextTerrainSampleAt;
         private static float _groundHigh;
         private static float _groundLow;
+        private static float _targetHigh;
+        private static float _targetLow;
+        private static bool _sampled;
 
         public static void Reset()
         {
@@ -42,6 +49,7 @@ namespace ClosingCircle.Visual
             _builtShapeVersion = -1;
             _builtLookVersion = -1;
             _nextTerrainSampleAt = 0f;
+            _sampled = false;
         }
 
         // Cheap enough to call every frame, unlike Reset, which also sweeps for strays by name.
@@ -53,6 +61,7 @@ namespace ClosingCircle.Visual
             if (_object == null) return;
 
             SampleTerrain(zone);
+            Settle();
 
             float top = _groundHigh + ClientDisplay.Height;
             float floor = _groundLow - BuryDepth;
@@ -124,8 +133,24 @@ namespace ClosingCircle.Visual
                 if (y > high) high = y;
             }
 
+            _targetLow = low;
+            _targetHigh = high;
+
+            // The first reading of a round is taken as it is, since there is nothing yet to ease from.
+            if (_sampled) return;
+
+            _sampled = true;
             _groundLow = low;
             _groundHigh = high;
+        }
+
+        private static void Settle()
+        {
+            // A plain fraction of the gap per frame rather than an exponential, since only the common Mathf calls
+            // are sure to be in the game build.
+            float step = Mathf.Clamp01(Time.deltaTime / GroundSettleSeconds);
+            _groundHigh = Mathf.Lerp(_groundHigh, _targetHigh, step);
+            _groundLow = Mathf.Lerp(_groundLow, _targetLow, step);
         }
 
         private static void Teardown()

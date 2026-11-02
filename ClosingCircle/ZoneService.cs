@@ -23,6 +23,7 @@ namespace ClosingCircle
         public static bool ForceDisplay { get; set; }
 
         public static bool Solid;
+        public static PushMode PushMode = PushMode.Velocity;
         public static bool Hud = true;
 
 
@@ -35,7 +36,7 @@ namespace ClosingCircle
         public static float Blur;
 
         // The fair line, as a point and a heading in degrees clockwise from north. Written in the config, or read
-        // from the map's spawn layout when the map randomises its spawns (BisectorFromSpawns below).
+        // from the map's spawn layout when the map randomizes its spawns (BisectorFromSpawns below).
         public static bool HasBisector;
         public static Vector2 BisectorPoint;
         public static float BisectorHeading;
@@ -45,7 +46,7 @@ namespace ClosingCircle
         public static bool StartFromSpawns;
         public static bool BisectorFromSpawns;
 
-        // How much of the legal range a randomised center may use. 0 is the same place every round, 1 is all
+        // How much of the legal range a randomized center may use. 0 is the same place every round, 1 is all
         // of it.
         public static float Spread = 1f;
 

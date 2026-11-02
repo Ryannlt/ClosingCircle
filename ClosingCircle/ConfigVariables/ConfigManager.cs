@@ -36,6 +36,7 @@ namespace ClosingCircle.ConfigVariables
             Register(new SetAnnounce());
             Register(new SetBisector());
             Register(new SetSpread());
+            Register(new SetPushMode());
         }
 
         private static void Register(IConfigVariable variable) => Variables[variable.CommandName] = variable;

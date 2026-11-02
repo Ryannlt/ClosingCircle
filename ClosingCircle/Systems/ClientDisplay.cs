@@ -1,7 +1,7 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// A player's own view of the zone. Cosmetic only: colour, opacity, height, fade, blur and whether the HUD
+// A player's own view of the zone. Cosmetic only: color, opacity, height, fade, blur and whether the HUD
 // draws. Solid and Damage are deliberately not here, because a client that could switch those off could walk
 // out of a lethal zone unharmed.
 //
@@ -109,7 +109,7 @@ namespace ClosingCircle.Systems
         // The server's look, which is also what a player without an override sees.
         public static DisplaySettings FromServer() => new DisplaySettings
         {
-            Colour = ZoneService.Color,
+            Color = ZoneService.Color,
             OpacityPercent = ZoneService.Opacity * 100f,
             Height = ZoneService.Height,
             FadePercent = ZoneService.Fade * 100f,
@@ -163,15 +163,15 @@ namespace ClosingCircle.Systems
 
         /* What the visual layer actually asks for, so nothing else has to know an override exists. */
 
-        public static Color Colour => Effective().Colour;
+        public static Color Color => Effective().Color;
 
         public static Color Tinted
         {
             get
             {
                 DisplaySettings look = Effective();
-                Color colour = look.Colour;
-                return new Color(colour.r, colour.g, colour.b, look.OpacityPercent / 100f);
+                Color color = look.Color;
+                return new Color(color.r, color.g, color.b, look.OpacityPercent / 100f);
             }
         }
 

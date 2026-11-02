@@ -133,7 +133,7 @@ namespace ClosingCircle.Centers
             return KeepFairLineInReach(plan, index, stage, previousCenter, previousRadius, center);
         }
 
-        // The same idea one step further: a randomised stage must not wander so far that a later bisector stage
+        // The same idea one step further: a randomized stage must not wander so far that a later bisector stage
         // can no longer reach the fair line. A written center is an instruction and is left alone, so a Fixed
         // stage that strands a later one is the validator's to report rather than this method's to move.
         private static Vector2 KeepFairLineInReach(ZonePlan plan, int index, Stage stage, Vector2 previousCenter,

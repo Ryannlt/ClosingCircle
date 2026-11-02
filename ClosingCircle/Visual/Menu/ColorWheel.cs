@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace ClosingCircle.Visual.Menu
 {
-    public class ColourWheel : MonoBehaviour, IPointerDownHandler, IDragHandler
+    public class ColorWheel : MonoBehaviour, IPointerDownHandler, IDragHandler
     {
         private const int Resolution = 192;
 
@@ -58,11 +58,11 @@ namespace ClosingCircle.Visual.Menu
                     }
 
                     float hue = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg / 360f, 1f);
-                    Color colour = Color.HSVToRGB(hue, distance, 1f);
+                    Color color = Hsv(hue, distance, 1f);
 
                     // Feathered at the rim so the circle has no staircase on it.
-                    colour.a = Mathf.Clamp01((1f - distance) * Resolution * 0.25f);
-                    _face.SetPixel(x, y, colour);
+                    color.a = Mathf.Clamp01((1f - distance) * Resolution * 0.25f);
+                    _face.SetPixel(x, y, color);
                 }
             }
 
@@ -89,11 +89,11 @@ namespace ClosingCircle.Visual.Menu
             _markerFill = markerFill;
         }
 
-        // Moves the marker to match a colour that came from somewhere else, without raising Picked.
-        public void Show(Color colour)
+        // Moves the marker to match a color that came from somewhere else, without raising Picked.
+        public void Show(Color color)
         {
-            Color.RGBToHSV(colour, out _hue, out _saturation, out _value);
-            Place(colour);
+            Color.RGBToHSV(color, out _hue, out _saturation, out _value);
+            Place(color);
         }
 
         public void SetValue(float value)
@@ -103,6 +103,21 @@ namespace ClosingCircle.Visual.Menu
         }
 
         public float Value => _value;
+
+        // The controller's way in: the stick moves the marker across the wheel the way it points, through the
+        // middle when that is the way there. A black pick has no color to steer, so it is lit first.
+        public void Steer(Vector2 delta)
+        {
+            float angle = _hue * Mathf.PI * 2f;
+            Vector2 point = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * _saturation + delta;
+            if (point.sqrMagnitude > 1f) point.Normalize();
+
+            _saturation = point.magnitude;
+            if (_saturation > 0.0001f) _hue = Mathf.Repeat(Mathf.Atan2(point.x, point.y) / (Mathf.PI * 2f), 1f);
+            if (_value < 0.05f) _value = 1f;
+
+            Emit();
+        }
 
         public void OnPointerDown(PointerEventData eventData) => Take(eventData);
 
@@ -125,18 +140,42 @@ namespace ClosingCircle.Visual.Menu
             _hue = Mathf.Repeat(Mathf.Atan2(offset.x, offset.y) * Mathf.Rad2Deg / 360f, 1f);
             _saturation = distance;
 
+            // With the brightness slider gone, a pick made while the color is black would stay black.
+            if (_value < 0.05f) _value = 1f;
+
             Emit();
         }
 
         private void Emit()
         {
-            Color colour = Color.HSVToRGB(_hue, _saturation, _value);
-            Place(colour);
+            Color color = Hsv(_hue, _saturation, _value);
+            Place(color);
 
-            if (Picked != null) Picked(colour);
+            if (Picked != null) Picked(color);
         }
 
-        private void Place(Color colour)
+        // Color.HSVToRGB is stripped from the IL2CPP game, so this is the standard six-sector conversion.
+        private static Color Hsv(float hue, float saturation, float value)
+        {
+            float h = Mathf.Repeat(hue, 1f) * 6f;
+            int sector = Mathf.FloorToInt(h);
+            float f = h - sector;
+            float p = value * (1f - saturation);
+            float q = value * (1f - saturation * f);
+            float t = value * (1f - saturation * (1f - f));
+
+            switch (sector)
+            {
+                case 0: return new Color(value, t, p);
+                case 1: return new Color(q, value, p);
+                case 2: return new Color(p, value, t);
+                case 3: return new Color(p, q, value);
+                case 4: return new Color(t, p, value);
+                default: return new Color(value, p, q);
+            }
+        }
+
+        private void Place(Color color)
         {
             if (_marker == null || _rect == null) return;
 
@@ -145,7 +184,7 @@ namespace ClosingCircle.Visual.Menu
 
             _marker.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (_saturation * radius);
 
-            if (_markerFill != null) _markerFill.color = colour;
+            if (_markerFill != null) _markerFill.color = color;
         }
     }
 }

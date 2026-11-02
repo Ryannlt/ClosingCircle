@@ -40,7 +40,7 @@ namespace ClosingCircle.Domain
         }
 
         // Which stage is mid-close right now, or -1 between and outside them. The announcer watches this rather
-        // than comparing radii, so a stage that closes by only a metre still announces.
+        // than comparing radii, so a stage that closes by only a meter still announces.
         public static int ActiveStageIndex(ZonePlan plan, float timeRemaining)
         {
             for (int i = 0; i < plan.Count; i++)

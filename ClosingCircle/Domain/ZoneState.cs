@@ -31,5 +31,15 @@ namespace ClosingCircle.Domain
         public float Height;
         public float Fade;
         public float Blur;
+
+        // Server-only settings the admin panel shows. Carried so the panel reads what the server holds rather than
+        // this client's own config, and flagged so a plan from a build without them leaves the client's alone.
+        public bool HasSettings;
+        public bool Announce;
+        public int Damage;
+        public float Spread;
+        public bool HasBisector;
+        public Vector2 BisectorPoint;
+        public float BisectorHeading;
     }
 }

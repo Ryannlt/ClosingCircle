@@ -18,14 +18,14 @@ namespace ClosingCircle.Tests
             Assert.AreEqual("rc closingCircle set Shape Hexagon", MenuCommands.Set("Shape", "Hexagon"));
         }
 
-        // Colour is three 0-255 channels on the wire, not a float or a hex string.
+        // Color is three 0-255 channels on the wire, not a float or a hex string.
         [Test]
-        public void ColourGoesOutAsThreeChannels()
+        public void ColorGoesOutAsThreeChannels()
         {
             Assert.AreEqual("rc closingCircle set Color 255,60,60",
-                            MenuCommands.SetColour(new Color(1f, 60f / 255f, 60f / 255f)));
+                            MenuCommands.SetColor(new Color(1f, 60f / 255f, 60f / 255f)));
 
-            Assert.AreEqual("rc closingCircle set Color 0,0,0", MenuCommands.SetColour(Color.black));
+            Assert.AreEqual("rc closingCircle set Color 0,0,0", MenuCommands.SetColor(Color.black));
         }
 
         [Test]

@@ -106,18 +106,6 @@ namespace ClosingCircle.Tests
         }
 
         [Test]
-        public void Encode_NeverEmitsASpace()
-        {
-            // serverAdmin quietBroadcastMessage rejoins its arguments with single spaces, so a space in the
-            // payload would survive one round trip and silently corrupt the next.
-            string payload = PlanCodec.Encode(MakeState(6));
-            Assert.IsFalse(payload.Contains(" "), payload);
-
-            foreach (string chunk in PlanCodec.Chunk(payload, 3))
-                Assert.IsFalse(chunk.Contains(" "), chunk);
-        }
-
-        [Test]
         public void Encode_UsesInvariantNumbersUnderACommaDecimalLocale()
         {
             CultureInfo previous = Thread.CurrentThread.CurrentCulture;
@@ -137,6 +125,39 @@ namespace ClosingCircle.Tests
         }
 
         [Test]
+        public void RoundTrip_CarriesTheServerSettingsThePanelShows()
+        {
+            ZoneState state = MakeState();
+            state.Announce = false;
+            state.Damage = 150;
+            state.Spread = 0.4f;
+            state.HasBisector = true;
+            state.BisectorPoint = new Vector2(12.5f, -40f);
+            state.BisectorHeading = 90f;
+
+            Assert.IsTrue(PlanCodec.TryDecode(PlanCodec.Encode(state), out ZoneState back));
+            Assert.IsTrue(back.HasSettings);
+            Assert.IsFalse(back.Announce);
+            Assert.AreEqual(150, back.Damage);
+            Assert.AreEqual(0.4f, back.Spread, 0.001f);
+            Assert.IsTrue(back.HasBisector);
+            Assert.AreEqual(-40f, back.BisectorPoint.y, 0.001f);
+            Assert.AreEqual(90f, back.BisectorHeading, 0.001f);
+        }
+
+        [Test]
+        public void TryDecode_LeavesSettingsAloneWhenAPlanCarriesNone()
+        {
+            string payload = PlanCodec.Encode(MakeState());
+            int at = payload.IndexOf("|sv:");
+            int end = payload.IndexOf('|', at + 1);
+            string without = end < 0 ? payload.Substring(0, at) : payload.Remove(at, end - at);
+
+            Assert.IsTrue(PlanCodec.TryDecode(without, out ZoneState back));
+            Assert.IsFalse(back.HasSettings);
+        }
+
+        [Test]
         public void TryDecode_RejectsGarbageAndWrongVersions()
         {
             Assert.IsFalse(PlanCodec.TryDecode(null, out _));
@@ -151,99 +172,6 @@ namespace ClosingCircle.Tests
             string payload = PlanCodec.Encode(MakeState()) + "|zz:1,2,3";
             Assert.IsTrue(PlanCodec.TryDecode(payload, out ZoneState back));
             Assert.AreEqual(64, back.Sides);
-        }
-
-        [Test]
-        public void Chunk_SplitsLongPayloadsAndEachPartStaysWithinTheLimit()
-        {
-            string payload = PlanCodec.Encode(MakeState(12));
-            string[] chunks = PlanCodec.Chunk(payload, 5);
-
-            Assert.IsTrue(chunks.Length > 1, $"expected several chunks for {payload.Length} chars");
-
-            foreach (string chunk in chunks)
-            {
-                Assert.IsTrue(PlanCodec.TryReadChunk(chunk, out int seq, out _, out int count, out string body));
-                Assert.AreEqual(5, seq);
-                Assert.AreEqual(chunks.Length, count);
-                Assert.IsTrue(body.Length <= PlanCodec.MaxChunkLength);
-            }
-        }
-
-        [Test]
-        public void Reassemble_InOrder()
-        {
-            string payload = PlanCodec.Encode(MakeState(12));
-            var reassembler = new PlanReassembler();
-            string got = null;
-
-            foreach (string chunk in PlanCodec.Chunk(payload, 1))
-                if (reassembler.Accept(chunk, out string done)) got = done;
-
-            Assert.AreEqual(payload, got);
-        }
-
-        [Test]
-        public void Reassemble_OutOfOrder()
-        {
-            string payload = PlanCodec.Encode(MakeState(12));
-            string[] chunks = PlanCodec.Chunk(payload, 1);
-            var reassembler = new PlanReassembler();
-            string got = null;
-
-            for (int i = chunks.Length - 1; i >= 0; i--)
-                if (reassembler.Accept(chunks[i], out string done)) got = done;
-
-            Assert.AreEqual(payload, got);
-        }
-
-        [Test]
-        public void Reassemble_NeverCompletesWhenAChunkIsMissing()
-        {
-            string[] chunks = PlanCodec.Chunk(PlanCodec.Encode(MakeState(12)), 1);
-            var reassembler = new PlanReassembler();
-
-            for (int i = 1; i < chunks.Length; i++)
-                Assert.IsFalse(reassembler.Accept(chunks[i], out _));
-        }
-
-        [Test]
-        public void Reassemble_ANewerPushAbandonsAHalfAssembledOlderOne()
-        {
-            string older = PlanCodec.Encode(MakeState(12));
-            string newer = PlanCodec.Encode(MakeState(10));
-
-            string[] oldChunks = PlanCodec.Chunk(older, 1);
-            string[] newChunks = PlanCodec.Chunk(newer, 2);
-
-            var reassembler = new PlanReassembler();
-            reassembler.Accept(oldChunks[0], out _);
-
-            string got = null;
-            foreach (string chunk in newChunks)
-                if (reassembler.Accept(chunk, out string done)) got = done;
-
-            Assert.AreEqual(newer, got);
-        }
-
-        [Test]
-        public void Reassemble_IgnoresAStragglerFromAnOlderPush()
-        {
-            string[] oldChunks = PlanCodec.Chunk(PlanCodec.Encode(MakeState(12)), 1);
-            string[] newChunks = PlanCodec.Chunk(PlanCodec.Encode(MakeState(12)), 2);
-
-            var reassembler = new PlanReassembler();
-            reassembler.Accept(newChunks[0], out _);
-
-            Assert.IsFalse(reassembler.Accept(oldChunks[1], out _));
-        }
-
-        [Test]
-        public void TryReadChunk_RejectsAnythingWithoutOurMarker()
-        {
-            Assert.IsFalse(PlanCodec.TryReadChunk("hello everyone", out _, out _, out _, out _));
-            Assert.IsFalse(PlanCodec.TryReadChunk("[CC]nonsense", out _, out _, out _, out _));
-            Assert.IsFalse(PlanCodec.TryReadChunk(null, out _, out _, out _, out _));
         }
 
         [Test]

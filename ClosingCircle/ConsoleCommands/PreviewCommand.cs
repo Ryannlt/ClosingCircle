@@ -20,12 +20,7 @@ namespace ClosingCircle.ConsoleCommands
         {
             PreviewArgs.TryParse(args, out float seconds, out _);
 
-            // Sent first: a command whose whole job is showing somebody the schedule should not depend on the
-            // catch-up having reached them yet.
-            PlanBroadcaster.PushTo(playerId);
-
-            GameFacade.Execute($"serverAdmin quietPrivateMessage {playerId} {PreviewSignal.Encode(seconds)}",
-                               logResult: false);
+            GameFacade.SendToPlayer(playerId, ModMessages.Preview, PreviewSignal.Encode(seconds));
 
             GameFacade.Reply(playerId, Describe(seconds));
         }
