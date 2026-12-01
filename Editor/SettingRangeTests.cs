@@ -168,11 +168,11 @@ namespace ClosingCircle.Tests
         /* ---------------- preview ---------------- */
 
         [Test]
-        public void PreviewAcceptsEveryStringThePanelCanSend()
+        public void PreviewTakesASpanOrASwitch()
         {
-            AssertPreviewAccepts(MenuCommands.Preview(true), PreviewArgs.HoldSeconds);
-            AssertPreviewAccepts(MenuCommands.Preview(false), 0f);
-            AssertPreviewAccepts(MenuCommands.Preview(60f), 60f);
+            AssertPreviewAccepts("rc closingCircle preview on", PreviewArgs.HoldSeconds);
+            AssertPreviewAccepts("rc closingCircle preview off", 0f);
+            AssertPreviewAccepts("rc closingCircle preview 60", 60f);
         }
 
         [Test]

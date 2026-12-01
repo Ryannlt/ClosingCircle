@@ -50,6 +50,7 @@ namespace ClosingCircle
 
             // Scoped by steam id, so two accounts on one machine keep their own look.
             ClientDisplay.Load(identity.SteamId);
+            CasterPreview.Load();
 
             // A plan already in the store arrived before this mod was listening for changes.
             string plan = GameFacade.ReadPlan();
@@ -103,6 +104,7 @@ namespace ClosingCircle
             ZoneService.ResetRoundClock();
             PlanBroadcaster.Reset();
             PlanPreview.Reset();
+            NextRing.Reset();
 
             // After the resets, so the broadcaster publishes what it reads, and before the round line, so that line
             // shows where the circle will really start.
@@ -122,6 +124,8 @@ namespace ClosingCircle
             if (ShouldEnforce) PlanBroadcaster.Step();
             if (_isClient)
             {
+                // Under ForceDisplay an admin's own look waits on this answer, so it cannot wait for the panel to open.
+                AdminAccess.ProbeOnce();
                 ZonePanel.Step();
                 AdminAccess.Step();
                 PlanPreview.Draw(time);
@@ -166,6 +170,7 @@ namespace ClosingCircle
                 ZoneVisual.Update(zone);
                 ZoneWall.Update(zone);
                 ZoneHud.Update(zone, time);
+                NextRing.Draw(time);
             }
         }
 
@@ -195,7 +200,7 @@ namespace ClosingCircle
             ZoneEnforcer.OnSpawned(playerId);
         }
 
-        public void OnPlayerHurt(int playerId, byte oldHp, byte newHp, EntityHealthChangedReason reason)
+        public void OnPlayerHurt(int playerId, float oldHp, float newHp, EntityHealthChangedReason reason)
         {
             if (ShouldEnforce) PlayerRegistry.OnHurt(playerId, newHp);
         }

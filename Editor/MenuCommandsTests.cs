@@ -49,14 +49,6 @@ namespace ClosingCircle.Tests
         }
 
         [Test]
-        public void PreviewTakesEitherASpanOrASwitch()
-        {
-            Assert.AreEqual("rc closingCircle preview 60", MenuCommands.Preview(60f));
-            Assert.AreEqual("rc closingCircle preview on", MenuCommands.Preview(true));
-            Assert.AreEqual("rc closingCircle preview off", MenuCommands.Preview(false));
-        }
-
-        [Test]
         public void TheRestAreWhatAnAdminWouldType()
         {
             Assert.AreEqual("rc closingCircle stage remove 2", MenuCommands.RemoveStage(2));

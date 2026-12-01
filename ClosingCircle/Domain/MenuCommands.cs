@@ -68,9 +68,6 @@ namespace ClosingCircle.Domain
 
         public static string ListStages() => $"{Prefix} stage list";
 
-        public static string Preview(float seconds) => $"{Prefix} preview {N(seconds)}";
-
-        public static string Preview(bool on) => $"{Prefix} preview {(on ? "on" : "off")}";
 
         public static string Validate() => $"{Prefix} validate";
 

@@ -225,8 +225,8 @@ thing. Several pairs are checked in full before any are applied.
 `validate` reports `ERROR` for something that will not work, `WARNING` for something probably unintended, and
 `NOTE` for stages the fairness guard is holding in. It also runs once a round on its own and logs what it finds.
 
-`preview` lasts 15 seconds with no argument. It uses the same color, height, fade and blur as the live wall
-and follows them as they change.
+`preview` lasts 15 seconds with no argument. It paints the stages flat on the ground in your wall color and fades
+out over its last 5 seconds.
 
 Any change made this way reaches every client immediately, and a player who joins later is caught up as soon
 as they join. There is no `reload`, because the game only hands a mod its config at load.
@@ -266,7 +266,7 @@ Opening the panel tells the game a UI has focus, so your character does not read
 | Display | Everyone | Color, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
 | Zone | Admin | Every setting above, staged and sent on Apply |
 | Stages | Admin | The stage list, a builder, and Clear all |
-| Actions | Admin | Preview, validate, status, re-send, and advance |
+| Actions | Admin | Preview, next circle, validate, status, re-send, and advance |
 
 Display settings are client side and are saved between rounds and servers. Nothing on the Zone tab is sent
 until **Apply**, since those settings are seen by everybody. Changed rows turn red, and **Revert** discards
@@ -274,6 +274,19 @@ them. A setting moved back to the server's value stops counting as a change. **C
 
 The admin tabs unlock by asking the server whether you are an admin. A whitelisted admin unlocks with one
 press and nothing typed. If the server uses a password, a field appears for it.
+
+### Preview for casters
+
+The Preview and Next circle settings on the Actions tab only draw on your screen and are saved on your PC.
+
+- **Show stages** is Off, Timed or Permanent. Timed shows every stage still to come for 10, 30 or 60 seconds,
+  whichever you press, then fades out over its last 5 seconds. Permanent stays on every round until you turn it off.
+- **Fill** is how far in from the line each ring is tinted, in meters, and **Fill opacity** is how strong that
+  tint starts.
+- **Show when closing** paints where a closing stage will end. It fades in over 5 seconds and stays until the
+  circle gets there.
+
+Rings are painted on the terrain itself, under trees and rocks, in your wall color from the Display tab.
 
 ## The HUD
 
@@ -315,7 +328,6 @@ mod_variable_local ClosingCircle:Opacity:35
 mod_variable_local ClosingCircle:Height:55
 mod_variable_local ClosingCircle:Fade:0.35
 mod_variable_local ClosingCircle:Blur:40
-mod_variable_local ClosingCircle:ForceDisplay:true
 
 mod_variable_local ClosingCircle:AddStage:780,690,170,20,-15
 mod_variable_local ClosingCircle:AddStage:600,510,120,Random

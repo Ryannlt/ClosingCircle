@@ -22,11 +22,6 @@ namespace ClosingCircle.Visual.Menu
         // landing mid-edit rebuilds the tab without throwing away what the admin was in the middle of typing.
         private static readonly Dictionary<string, object> Pending = new Dictionary<string, object>();
 
-        // Held outside the widget for the same reason the staged edits are: PreviewCommand pushes the plan to
-        // the caller, that push rebuilds this tab, and a checkbox that owned its own state would come back
-        // unticked every time. It then only ever sent 'on'.
-        private static bool _previewOn;
-
         private static Button _apply;
         private static Button _revert;
         private static TextMeshProUGUI _pendingNote;
@@ -39,6 +34,8 @@ namespace ClosingCircle.Visual.Menu
 
         // Every channel row shares one caption width, so R, G, B and Bright get bars of the same length.
         private const float ChannelCaption = 70f;
+        private const float CaptionWidth = 230f;
+        private const string ReadoutFormat = "0";
         private static Slider _bright;
         private static TextMeshProUGUI _brightValue;
 
@@ -410,9 +407,6 @@ namespace ClosingCircle.Visual.Menu
         public static void ClearPending()
         {
             Pending.Clear();
-
-            // The server drops the preview with the round, so the toggle has to agree.
-            _previewOn = false;
         }
 
         private static bool Dirty(string key) => Pending.ContainsKey(key);
@@ -620,22 +614,116 @@ namespace ClosingCircle.Visual.Menu
 
         /* ---------------- Actions ---------------- */
 
+        private static readonly string[] PreviewModes = { "Off", "Timed", "Permanent" };
+        private static readonly float[] PreviewSeconds = { 10f, 30f, 60f };
+
         public static void BuildActions(Transform parent)
         {
-            Head(parent, "Actions", "Replies arrive as a private message");
+            BuildPreview(parent);
+            BuildNextCircle(parent);
+            BuildRound(parent);
+        }
+
+        private static void BuildPreview(Transform parent)
+        {
+            Head(parent, "Preview", "Only drawn on your screen");
+
+            BuildModeChoice(parent);
+            Note(parent, PreviewNote(CasterPreview.Mode));
+            if (CasterPreview.Mode == PreviewMode.Timed) BuildTimed(parent);
+
+            BuildFill(parent);
+        }
+
+        private static void BuildModeChoice(Transform parent)
+        {
+            GameObject modes = LineRow(parent);
+            Caption(modes.transform, "Show stages", CaptionWidth);
+            for (int i = 0; i < PreviewModes.Length; i++)
+            {
+                var mode = (PreviewMode)i;
+                MenuWidgets.Press(modes.transform, PreviewModes[i], () => ChoosePreview(mode),
+                                  primary: CasterPreview.Mode == mode);
+            }
+        }
+
+        // PlanPreview rebuilds the panel when a preview starts or ends, so Hide is only offered while one runs.
+        private static void BuildTimed(Transform parent)
+        {
+            GameObject row = LineRow(parent);
+            Caption(row.transform, "Show for", CaptionWidth);
+
+            foreach (float seconds in PreviewSeconds)
+                MenuWidgets.Press(row.transform, $"{seconds:0}s", () => PlanPreview.Show(seconds));
+
+            if (PlanPreview.IsShowing) MenuWidgets.Press(row.transform, "Hide", PlanPreview.Hide, primary: true);
+        }
+
+        private static void BuildFill(Transform parent)
+        {
+            Row(parent, "Fill", 0f, CasterPreview.MaxFillWidth, CasterPreview.FillWidth, ReadoutFormat, CasterPreview.SetFillWidth);
+            Row(parent, "Fill opacity", 0f, CasterPreview.MaxFillPercent, CasterPreview.FillPercent, ReadoutFormat, CasterPreview.SetFill);
+            Note(parent, "Rings use your wall color from the Display tab. Fill is how far in from the line the " +
+                         "tint reaches, in meters, and Fill opacity is how strong it starts.");
+        }
+
+        private static void ChoosePreview(PreviewMode mode)
+        {
+            CasterPreview.SetMode(mode);
+            PlanPreview.Hide();
+            ZonePanel.Refresh();
+        }
+
+        private static string PreviewNote(PreviewMode mode)
+        {
+            switch (mode)
+            {
+                case PreviewMode.Timed:
+                    return "Shows every stage still to come for the time you press, then fades out over its last " +
+                           $"{RingFade.FadeSeconds:0} seconds.";
+                case PreviewMode.Permanent:
+                    return "Shows every stage still to come until you turn it off, and comes back every round.";
+                default:
+                    return "Nothing is drawn.";
+            }
+        }
+
+        private static void BuildNextCircle(Transform parent)
+        {
+            Head(parent, "Next circle", "Only drawn on your screen");
 
             GameObject row = LineRow(parent);
-            MenuWidgets.Press(row.transform, "Preview 60s", () => Send(MenuCommands.Preview(60f)));
+            Caption(row.transform, "Show when closing", CaptionWidth);
+            MenuWidgets.Check(row.transform, CasterPreview.NextCircle, on =>
+            {
+                CasterPreview.SetNextCircle(on);
+                ZonePanel.Refresh();
+            });
+
+            Note(parent, "When a stage starts closing, where it will end fades in on the ground over " +
+                         $"{RingFade.FadeSeconds:0} seconds and stays until the circle gets there.");
+        }
+
+        private static void BuildRound(Transform parent)
+        {
+            Head(parent, "Round", "Replies arrive as a private message");
+
+            GameObject row = LineRow(parent);
             MenuWidgets.Press(row.transform, "Validate", () => Send(MenuCommands.Validate()));
             MenuWidgets.Press(row.transform, "Status", () => Send(MenuCommands.Status()));
             MenuWidgets.Press(row.transform, "Re-send", () => Send(MenuCommands.Push()));
+            BuildAdvance(row.transform);
 
-            GameObject advance = LineRow(parent);
+            Note(parent, "Advance starts the next stage now and brings every stage after it forward by the same " +
+                         "amount, so the gaps between them are unchanged.");
+        }
 
+        private static void BuildAdvance(Transform row)
+        {
             Button skip = null;
             bool armed = false;
 
-            skip = MenuWidgets.Press(advance.transform, "Advance to next stage", () =>
+            skip = MenuWidgets.Press(row, "Advance to next stage", () =>
             {
                 // Two presses, like Clear all: it moves the round along for everybody and cannot be undone.
                 if (!armed)
@@ -648,17 +736,6 @@ namespace ClosingCircle.Visual.Menu
                 Send(MenuCommands.AdvanceStage());
                 ZonePanel.Refresh();
             }, width: 320f);
-
-            Note(parent, "Starts the next stage now and brings every stage after it forward by the same " +
-                         "amount, so the gaps between them are unchanged.");
-
-            GameObject hold = LineRow(parent);
-            Caption(hold.transform, "Keep preview on", 280f, _previewOn);
-            MenuWidgets.Check(hold.transform, _previewOn, on =>
-            {
-                _previewOn = on;
-                Send(MenuCommands.Preview(on));
-            });
         }
 
         /* ---------------- Locked ---------------- */

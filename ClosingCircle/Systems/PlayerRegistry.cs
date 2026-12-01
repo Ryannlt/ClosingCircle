@@ -29,7 +29,7 @@ namespace ClosingCircle.Systems
         public static void OnSpawned(int playerId, GameObject body, FactionCountry faction) =>
             Players[playerId] = new Entry { Body = body, Alive = true, Faction = faction };
 
-        public static void OnHurt(int playerId, byte newHp)
+        public static void OnHurt(int playerId, float newHp)
         {
             if (newHp > 0) return;
             if (!Players.TryGetValue(playerId, out Entry entry)) return;

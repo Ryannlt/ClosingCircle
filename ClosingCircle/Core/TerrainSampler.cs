@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Ground height probe, carried over from MDS unchanged apart from the namespace.
+// Ground height probes, carried over from MDS apart from the namespace and the terrain-only split.
 
 namespace ClosingCircle.Core
 {
@@ -15,34 +15,46 @@ namespace ClosingCircle.Core
         private static readonly string[] GroundLayerNames = { "Terrain", "Static Environment", "WalkablePlatform" };
         private static readonly int GroundMask = LayerMask.GetMask(GroundLayerNames);
 
-        // Finds the ground height at a world X,Z.
+        // Finds the ground height at a world X,Z, including walkable objects such as bridges and rocks.
         public static float GetYAt(Vector2 position)
         {
-            float terrainY = 0f;
-            Terrain[] terrains = Terrain.activeTerrains;
-
-            if (terrains != null && terrains.Length > 0)
-            {
-                float highestY = float.MinValue;
-
-                foreach (Terrain terrain in terrains)
-                {
-                    if (terrain == null) continue;
-
-                    float sampledY = terrain.SampleHeight(new Vector3(position.x, 0f, position.y)) + terrain.GetPosition().y;
-                    if (sampledY > highestY)
-                        highestY = sampledY;
-                }
-
-                if (highestY > float.MinValue)
-                    terrainY = highestY; // guard: every entry was null, keep the 0 default
-            }
+            float terrainY = GetTerrainYAt(position);
 
             Vector3 origin = new Vector3(position.x, terrainY + RayHeightAboveTerrain, position.y);
             if (Physics.Raycast(origin, Vector3.down, out RaycastHit hitInfo, RayLength, GroundMask))
                 return hitInfo.point.y;
 
             return terrainY;
+        }
+
+        // The terrain alone, so paint on the ground runs under trees and rocks rather than over them.
+        // The tile holding the point wins, because SampleHeight outside a tile clamps to its edge; with no such tile the highest reading is kept.
+        public static float GetTerrainYAt(Vector2 position)
+        {
+            Terrain[] terrains = Terrain.activeTerrains;
+            if (terrains == null) return 0f;
+
+            var world = new Vector3(position.x, 0f, position.y);
+            float highest = float.MinValue;
+
+            foreach (Terrain terrain in terrains)
+            {
+                if (terrain == null) continue;
+
+                float y = terrain.SampleHeight(world) + terrain.GetPosition().y;
+                if (Covers(terrain, position)) return y;
+                if (y > highest) highest = y;
+            }
+
+            return highest > float.MinValue ? highest : 0f;
+        }
+
+        private static bool Covers(Terrain terrain, Vector2 position)
+        {
+            Vector3 corner = terrain.GetPosition();
+            Vector3 size = terrain.terrainData.size;
+            return position.x >= corner.x && position.x <= corner.x + size.x &&
+                   position.y >= corner.z && position.y <= corner.z + size.z;
         }
     }
 }
