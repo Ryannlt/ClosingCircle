@@ -9,7 +9,7 @@ namespace ClosingCircle.Tests
     {
         private static DisplaySettings Sample => new DisplaySettings
         {
-            Colour = new Color(1f, 60f / 255f, 60f / 255f),
+            Color = new Color(1f, 60f / 255f, 60f / 255f),
             OpacityPercent = 24f,
             Height = 40f,
             FadePercent = 60f,
@@ -28,9 +28,9 @@ namespace ClosingCircle.Tests
         {
             Assert.IsTrue(DisplayCodec.TryDecode(DisplayCodec.Encode(Sample), out DisplaySettings back, out _));
 
-            Assert.AreEqual(Sample.Colour.r, back.Colour.r, 0.005f);
-            Assert.AreEqual(Sample.Colour.g, back.Colour.g, 0.005f);
-            Assert.AreEqual(Sample.Colour.b, back.Colour.b, 0.005f);
+            Assert.AreEqual(Sample.Color.r, back.Color.r, 0.005f);
+            Assert.AreEqual(Sample.Color.g, back.Color.g, 0.005f);
+            Assert.AreEqual(Sample.Color.b, back.Color.b, 0.005f);
             Assert.AreEqual(24f, back.OpacityPercent, 0.001f);
             Assert.AreEqual(40f, back.Height, 0.001f);
             Assert.AreEqual(60f, back.FadePercent, 0.001f);
@@ -82,8 +82,8 @@ namespace ClosingCircle.Tests
             Assert.IsFalse(DisplayCodec.TryDecode("CC1-ff3c3c-24-40-60-0", out _, out string missing));
             Assert.IsTrue(missing.Contains("build"), missing);
 
-            Assert.IsFalse(DisplayCodec.TryDecode("CC1-nothex-24-40-60-0-1", out _, out string colour));
-            Assert.IsTrue(colour.Contains("colour"), colour);
+            Assert.IsFalse(DisplayCodec.TryDecode("CC1-nothex-24-40-60-0-1", out _, out string color));
+            Assert.IsTrue(color.Contains("color"), color);
 
             Assert.IsFalse(DisplayCodec.TryDecode("CC1-ff3c3c-24-xx-60-0-1", out _, out string number));
             Assert.IsTrue(number.Contains("number"), number);

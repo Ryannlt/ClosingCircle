@@ -1,7 +1,6 @@
 using System.Globalization;
 
-// A one-off instruction to the admin who asked for it, kept apart from the plan format because it carries no
-// state and must never be mistaken for a chunk of a plan.
+// A one-off instruction to the admin who asked for it, kept apart from the plan format because it carries no state and must never be mistaken for a chunk of a plan.
 
 namespace ClosingCircle.Sync
 {

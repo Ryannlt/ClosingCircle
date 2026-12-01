@@ -3,11 +3,8 @@ using ClosingCircle.Core;
 using ClosingCircle.Domain;
 using System.Text;
 
-// set <key> <value>, where the keys are exactly the config variable names. The validation is the config
-// variable's own, so a value accepted here is accepted in a config file and vice versa.
-//
-// Several pairs may be given at once, which is what the panel's Apply sends: one command and one answer for a
-// batch of changes rather than one of each per setting.
+// The keys are the config variable names and the validation is theirs, so a value accepted here is accepted in a config file.
+// Several pairs may be given at once, which is what the panel's Apply sends.
 
 namespace ClosingCircle.ConsoleCommands
 {
@@ -49,8 +46,7 @@ namespace ClosingCircle.ConsoleCommands
 
         private static void ApplyPairs(int playerId, string[] args)
         {
-            // Checked in full first: a batch that applied half of itself and then complained would leave the
-            // zone in a state nobody asked for.
+            // Checked in full first: a batch that applied half of itself and then complained would leave the zone in a state nobody asked for.
             for (int i = 0; i < args.Length; i += 2)
             {
                 string problem;

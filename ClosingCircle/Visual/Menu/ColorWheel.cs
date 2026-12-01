@@ -3,17 +3,19 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Hue around the circumference, saturation with the radius, brightness on a slider beside it. A wheel rather
-// than a triangle because the hit test is one conversion to polar, and a triangle's is not.
-//
-// The texture is generated the way GradientTexture already builds the wall's ramp, since the mod ships no
-// images. Built once and shared: it never changes, only the marker moves.
+// A wheel rather than a triangle because the hit test is one conversion to polar.
+// Built once and shared, since it never changes and only the marker moves.
 
 namespace ClosingCircle.Visual.Menu
 {
-    public class ColourWheel : MonoBehaviour, IPointerDownHandler, IDragHandler
+    public class ColorWheel : MonoBehaviour, IPointerDownHandler, IDragHandler
     {
         private const int Resolution = 192;
+
+        // Pixel centers sit half a pixel in, and the rim is feathered over a quarter of the texture's width so the circle has no staircase on it.
+        private const float Half = 0.5f;
+        private const float RimFeather = 0.25f;
+        private const float DegreesPerTurn = 360f;
 
         private static Texture2D _face;
         private static Sprite _sprite;
@@ -26,8 +28,8 @@ namespace ClosingCircle.Visual.Menu
         private float _saturation = 1f;
         private float _value = 1f;
 
-        // Raised on drag only. A change that came from the channel sliders must not echo back out, or the two
-        // controls chase each other.
+        // Raised on drag only.
+        // A change that came from the channel sliders must not echo back out, or the two controls chase each other.
         public Action<Color> Picked;
 
         public static Texture2D Face()
@@ -41,37 +43,29 @@ namespace ClosingCircle.Visual.Menu
                 filterMode = FilterMode.Bilinear
             };
 
-            float half = Resolution * 0.5f;
-
             for (int y = 0; y < Resolution; y++)
-            {
                 for (int x = 0; x < Resolution; x++)
-                {
-                    float dx = (x + 0.5f - half) / half;
-                    float dy = (y + 0.5f - half) / half;
-                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
-
-                    if (distance > 1f)
-                    {
-                        _face.SetPixel(x, y, Color.clear);
-                        continue;
-                    }
-
-                    float hue = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg / 360f, 1f);
-                    Color colour = Color.HSVToRGB(hue, distance, 1f);
-
-                    // Feathered at the rim so the circle has no staircase on it.
-                    colour.a = Mathf.Clamp01((1f - distance) * Resolution * 0.25f);
-                    _face.SetPixel(x, y, colour);
-                }
-            }
+                    _face.SetPixel(x, y, PixelAt(x, y));
 
             _face.Apply();
             return _face;
         }
 
-        // Cached alongside the texture: the panel rebuilds its categories on every push, and creating a sprite
-        // per rebuild leaked one each time.
+        private static Color PixelAt(int x, int y)
+        {
+            float half = Resolution * Half;
+            float dx = (x + Half - half) / half;
+            float dy = (y + Half - half) / half;
+            float distance = Mathf.Sqrt(dx * dx + dy * dy);
+            if (distance > 1f) return Color.clear;
+
+            float hue = Mathf.Repeat(Mathf.Atan2(dx, dy) * Mathf.Rad2Deg / DegreesPerTurn, 1f);
+            Color color = Color.HSVToRGB(hue, distance, 1f);
+            color.a = Mathf.Clamp01((1f - distance) * Resolution * RimFeather);
+            return color;
+        }
+
+        // Cached alongside the texture: the panel rebuilds its categories on every push, and creating a sprite per rebuild leaked one each time.
         public static Sprite Sprite()
         {
             if (_sprite != null) return _sprite;
@@ -89,11 +83,11 @@ namespace ClosingCircle.Visual.Menu
             _markerFill = markerFill;
         }
 
-        // Moves the marker to match a colour that came from somewhere else, without raising Picked.
-        public void Show(Color colour)
+        // Moves the marker to match a color that came from somewhere else, without raising Picked.
+        public void Show(Color color)
         {
-            Color.RGBToHSV(colour, out _hue, out _saturation, out _value);
-            Place(colour);
+            Color.RGBToHSV(color, out _hue, out _saturation, out _value);
+            Place(color);
         }
 
         public void SetValue(float value)
@@ -130,13 +124,13 @@ namespace ClosingCircle.Visual.Menu
 
         private void Emit()
         {
-            Color colour = Color.HSVToRGB(_hue, _saturation, _value);
-            Place(colour);
+            Color color = Color.HSVToRGB(_hue, _saturation, _value);
+            Place(color);
 
-            if (Picked != null) Picked(colour);
+            if (Picked != null) Picked(color);
         }
 
-        private void Place(Color colour)
+        private void Place(Color color)
         {
             if (_marker == null || _rect == null) return;
 
@@ -145,7 +139,7 @@ namespace ClosingCircle.Visual.Menu
 
             _marker.anchoredPosition = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * (_saturation * radius);
 
-            if (_markerFill != null) _markerFill.color = colour;
+            if (_markerFill != null) _markerFill.color = color;
         }
     }
 }

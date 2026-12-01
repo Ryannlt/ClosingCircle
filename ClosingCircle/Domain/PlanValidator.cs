@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Answers "will this config do what you meant" before anyone spawns, rather than in a warning nobody reads
-// mid-match. Pure, so every finding is testable without a round running.
+// Pure, so every finding is testable without a round running.
 
 namespace ClosingCircle.Domain
 {
@@ -53,9 +52,8 @@ namespace ClosingCircle.Domain
             return findings;
         }
 
-        // A live center cannot be known until its stage begins, and every stage after it nests inside, so
-        // the preview stops there. Said up front, because a preview that draws two of five stages otherwise
-        // reads as broken rather than as honest.
+        // A live center cannot be known until its stage begins, and every stage after it nests inside, so the preview stops there.
+        // Said up front, because a preview that draws two of five stages otherwise reads as broken rather than as honest.
         private static void NotePlayerStages(List<Finding> findings, ZonePlan plan)
         {
             for (int i = 0; i < plan.Count; i++)
@@ -70,8 +68,7 @@ namespace ClosingCircle.Domain
             }
         }
 
-        // Both modes read the world when their stage begins, so everything that treats a center as unknowable
-        // ahead of time has to treat them the same.
+        // Both modes read the world when their stage begins, so everything that treats a center as unknowable ahead of time has to treat them the same.
         private static bool IsLive(CenterMode mode) => mode == CenterMode.Team || mode == CenterMode.Players;
 
         private static void CheckStage(List<Finding> findings, ZonePlan plan, ValidationContext context, int i)
@@ -124,14 +121,12 @@ namespace ClosingCircle.Domain
             NoteTheGuard(findings, plan, context, i);
         }
 
-        // Which earlier stages are held closer to the line than they would otherwise roll, so a narrower Random
-        // is explained up front rather than looking like a bug.
+        // Which earlier stages are held closer to the line than they would otherwise roll, so a narrower Random is explained up front rather than looking like a bug.
         private static void NoteTheGuard(List<Finding> findings, ZonePlan plan, ValidationContext context, int i)
         {
             for (int k = 0; k < i; k++)
             {
-                // The live modes are clamped by the same budget as Random, so they are held the same way and
-                // worth saying so for the same reason.
+                // The live modes are clamped by the same budget as Random, so they are held the same way and worth saying so for the same reason.
                 if (plan.Stages[k].Mode != CenterMode.Random && !IsLive(plan.Stages[k].Mode))
                     continue;
 
@@ -143,8 +138,7 @@ namespace ClosingCircle.Domain
             }
         }
 
-        // A written center the guard will not move is the only way Reachable can fail on a plan whose radii are
-        // otherwise generous enough.
+        // A written center the guard will not move is the only way Reachable can fail on a plan whose radii are otherwise generous enough.
         private static bool Strands(ZonePlan plan, int index)
         {
             for (int k = 0; k < index; k++)

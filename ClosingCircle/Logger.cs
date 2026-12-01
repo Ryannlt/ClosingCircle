@@ -1,10 +1,7 @@
 using System;
 using UnityEngine;
 
-// Tagged logging. Lives in the root namespace on purpose: UnityEngine also has a Logger, and only the
-// enclosing-namespace rule outranks a using directive.
-// Deliberately a single class rather than MDS's interface and factory, because there is only
-// one sink and the indirection would carry no weight here.
+// Lives in the root namespace on purpose: UnityEngine also has a Logger, and only the enclosing-namespace rule outranks a using directive.
 
 namespace ClosingCircle
 {

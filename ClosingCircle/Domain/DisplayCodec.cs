@@ -1,19 +1,16 @@
 using System.Globalization;
 using UnityEngine;
 
-// The portable form of a player's display settings, so a look can move to another PC or to a friend.
-//
-// Versioned like the zone's own wire format, so a string from a later build is refused outright rather than
-// half read. Values are clamped on the way in as well as on the way out: a hand-edited string must not be able
-// to smuggle the zone past the visibility floor.
+// Versioned, so a string from a later build is refused outright rather than half read.
+// Values are clamped on the way in too, so a hand-edited string cannot smuggle the zone past the visibility floor.
 
 namespace ClosingCircle.Domain
 {
     public struct DisplaySettings
     {
-        public Color Colour;
+        public Color Color;
 
-        // Percentages and metres, matching what the config and the panel show rather than the shader's units.
+        // Percentages and meters, matching what the config and the panel show rather than the shader's units.
         public float OpacityPercent;
         public float Height;
         public float FadePercent;
@@ -25,13 +22,13 @@ namespace ClosingCircle.Domain
     {
         public const string Version = "CC1";
 
-        // A zone nobody can see is a zone nobody can avoid, so the floor is part of the format rather than
-        // something only the slider enforces.
+        // A zone nobody can see is a zone nobody can avoid, so the floor is part of the format rather than something only the slider enforces.
         public const float MinOpacityPercent = 8f;
         public const float MinHeight = 5f;
         public const float MaxHeight = 120f;
 
         private const int Fields = 7;
+        private const float ChannelMax = 255f;
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
         public static string Encode(DisplaySettings settings)
@@ -41,7 +38,7 @@ namespace ClosingCircle.Domain
             return string.Join("-", new[]
             {
                 Version,
-                Hex(clamped.Colour),
+                Hex(clamped.Color),
                 Whole(clamped.OpacityPercent),
                 Whole(clamped.Height),
                 Whole(clamped.FadePercent),
@@ -69,9 +66,9 @@ namespace ClosingCircle.Domain
                 return false;
             }
 
-            if (!TryHex(parts[1], out Color colour))
+            if (!TryHex(parts[1], out Color color))
             {
-                problem = "The colour in that string is malformed.";
+                problem = "The color in that string is malformed.";
                 return false;
             }
 
@@ -86,7 +83,7 @@ namespace ClosingCircle.Domain
 
             settings = Clamp(new DisplaySettings
             {
-                Colour = colour,
+                Color = color,
                 OpacityPercent = numbers[0],
                 Height = numbers[1],
                 FadePercent = numbers[2],
@@ -104,20 +101,20 @@ namespace ClosingCircle.Domain
             settings.FadePercent = Mathf.Clamp(settings.FadePercent, 0f, 100f);
             settings.BlurPercent = Mathf.Clamp(settings.BlurPercent, 0f, 100f);
 
-            settings.Colour = new Color(Mathf.Clamp01(settings.Colour.r), Mathf.Clamp01(settings.Colour.g),
-                                        Mathf.Clamp01(settings.Colour.b));
+            settings.Color = new Color(Mathf.Clamp01(settings.Color.r), Mathf.Clamp01(settings.Color.g),
+                                        Mathf.Clamp01(settings.Color.b));
 
             return settings;
         }
 
-        private static string Hex(Color colour) =>
-            Byte(colour.r).ToString("x2", Invariant) +
-            Byte(colour.g).ToString("x2", Invariant) +
-            Byte(colour.b).ToString("x2", Invariant);
+        private static string Hex(Color color) =>
+            Byte(color.r).ToString("x2", Invariant) +
+            Byte(color.g).ToString("x2", Invariant) +
+            Byte(color.b).ToString("x2", Invariant);
 
-        private static bool TryHex(string text, out Color colour)
+        private static bool TryHex(string text, out Color color)
         {
-            colour = Color.white;
+            color = Color.white;
             if (text == null || text.Length != 6) return false;
 
             var channels = new int[3];
@@ -127,11 +124,12 @@ namespace ClosingCircle.Domain
                     return false;
             }
 
-            colour = new Color(channels[0] / 255f, channels[1] / 255f, channels[2] / 255f);
+            color = Color.black;
+            for (int i = 0; i < channels.Length; i++) color[i] = channels[i] / ChannelMax;
             return true;
         }
 
-        private static int Byte(float unit) => Mathf.Clamp(Mathf.RoundToInt(unit * 255f), 0, 255);
+        private static int Byte(float unit) => Mathf.Clamp(Mathf.RoundToInt(unit * ChannelMax), 0, (int)ChannelMax);
 
         private static string Whole(float value) =>
             Mathf.RoundToInt(value).ToString(Invariant);

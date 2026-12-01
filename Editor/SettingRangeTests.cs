@@ -133,10 +133,9 @@ namespace ClosingCircle.Tests
             Assert.AreEqual("Hexagon", MenuCommands.Value("Hexagon"));
         }
 
-        // Every key the panel can stage has to be one the reader recognises, or a batch containing it would
-        // silently fall through to the single-value path and be applied as nonsense.
+        // Every key the panel can stage has to be one the reader recognizes, or a batch containing it would silently fall through to the single-value path and be applied as nonsense.
         [Test]
-        public void EveryRangedKeyIsRecognisedAsAKey()
+        public void EveryRangedKeyIsRecognizedAsAKey()
         {
             foreach (string key in SettingRanges.Keys) Assert.IsTrue(Known(key), key);
         }
@@ -168,11 +167,11 @@ namespace ClosingCircle.Tests
         /* ---------------- preview ---------------- */
 
         [Test]
-        public void PreviewAcceptsEveryStringThePanelCanSend()
+        public void PreviewTakesASpanOrASwitch()
         {
-            AssertPreviewAccepts(MenuCommands.Preview(true), PreviewArgs.HoldSeconds);
-            AssertPreviewAccepts(MenuCommands.Preview(false), 0f);
-            AssertPreviewAccepts(MenuCommands.Preview(60f), 60f);
+            AssertPreviewAccepts("rc closingCircle preview on", PreviewArgs.HoldSeconds);
+            AssertPreviewAccepts("rc closingCircle preview off", 0f);
+            AssertPreviewAccepts("rc closingCircle preview 60", 60f);
         }
 
         [Test]

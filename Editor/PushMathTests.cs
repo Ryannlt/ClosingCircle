@@ -44,9 +44,9 @@ namespace ClosingCircle.Tests
         public void GenuineOutwardMovementIsMeasured()
         {
             Vector2 applied = Inward * 0.13f;
-            Vector2 travelled = -Inward * (10f * Elapsed);
+            Vector2 traveled = -Inward * (10f * Elapsed);
 
-            Assert.AreEqual(10f, PushMath.OutwardSpeed(Start, applied, Start + applied + travelled, Inward,
+            Assert.AreEqual(10f, PushMath.OutwardSpeed(Start, applied, Start + applied + traveled, Inward,
                                                        Elapsed, Cap), 0.001f);
         }
 
@@ -68,9 +68,9 @@ namespace ClosingCircle.Tests
         [Test]
         public void NothingOutrunsTheCap()
         {
-            Vector2 travelled = -Inward * (100f * Elapsed);
+            Vector2 traveled = -Inward * (100f * Elapsed);
 
-            Assert.AreEqual(Cap, PushMath.OutwardSpeed(Start, Vector2.zero, Start + travelled, Inward, Elapsed,
+            Assert.AreEqual(Cap, PushMath.OutwardSpeed(Start, Vector2.zero, Start + traveled, Inward, Elapsed,
                                                        Cap), 0.001f);
         }
 

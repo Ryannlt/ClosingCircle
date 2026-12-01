@@ -2,8 +2,8 @@ using ClosingCircle.Core;
 using System;
 using System.Collections.Generic;
 
-// Reads rc commands. The game console does not know our keyword, so it reports an unrecognised command to the
-// admin and only then hands it to mods. That is why every answer here goes back as a private message.
+// The game console does not know our keyword, so it reports an unrecognized command to the admin and only then hands it to mods.
+// That is why every answer here goes back as a private message.
 
 namespace ClosingCircle.ConsoleCommands
 {
@@ -35,7 +35,8 @@ namespace ClosingCircle.ConsoleCommands
             string[] parts = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) return;
 
-            // Anything that is not ours passes silently. Every other mod's commands come through here too.
+            // Anything that is not ours passes silently.
+            // Every other mod's commands come through here too.
             if (!parts[0].Equals(Keyword, StringComparison.OrdinalIgnoreCase)) return;
 
             if (parts.Length == 1)

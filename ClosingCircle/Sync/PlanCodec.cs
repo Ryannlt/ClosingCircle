@@ -4,8 +4,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// The wire format for pushing a zone to clients, and the chunking that gets it through a chat message.
-// Pure and Unity-free apart from Vector2, so every branch is covered by Editor tests.
+// Unity-free apart from Vector2, so every branch is covered by Editor tests.
 
 namespace ClosingCircle.Sync
 {
@@ -14,8 +13,8 @@ namespace ClosingCircle.Sync
         public const string Marker = "[CC]";
         public const int Version = 6;
 
-        // Conservative. The client chat field caps at 255 and the server path is unmeasured, so this leaves
-        // room for the header and a wide margin rather than discovering the real cap during an event.
+        // Conservative.
+        // The client chat field caps at 255 and the server path is unmeasured, so this leaves room for the header and a wide margin rather than discovering the real cap during an event.
         public const int MaxChunkLength = 100;
 
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -33,6 +32,10 @@ namespace ClosingCircle.Sync
               .Append(state.ColorB).Append(',').Append(N(state.OpacityPercent)).Append(',')
               .Append(N(state.Height)).Append(',').Append(N(state.Fade)).Append(',')
               .Append(N(state.Blur));
+            sb.Append("|sv:").Append(state.Announce ? 1 : 0).Append(',').Append(state.Damage).Append(',')
+              .Append(N(state.Spread)).Append(',').Append(state.HasBisector ? 1 : 0).Append(',')
+              .Append(N(state.BisectorPoint.x)).Append(',').Append(N(state.BisectorPoint.y)).Append(',')
+              .Append(N(state.BisectorHeading));
 
             if (state.Stages != null)
             {
@@ -99,6 +102,10 @@ namespace ClosingCircle.Sync
                         if (!F(v[6], out state.Blur)) return false;
                         break;
 
+                    case "sv":
+                        if (!TryReadSettings(v, ref state)) return false;
+                        break;
+
                     case "s":
                         if (v.Length != 7) return false;
                         var stage = new Stage();
@@ -111,8 +118,7 @@ namespace ClosingCircle.Sync
                         // Carried so the preview can tell a decided center from one still to be rolled.
                         stage.Resolved = v[5] == "1";
 
-                        // Nothing client side acts on the mode, but the panel names it, and without this every
-                        // stage decoded as Fixed and the Stages tab misreported the whole plan.
+                        // Nothing client side acts on the mode, but the panel names it, and without this every stage decoded as Fixed and the Stages tab misreported the whole plan.
                         if (!int.TryParse(v[6], NumberStyles.Integer, Invariant, out int mode)) return false;
                         stage.Mode = (CenterMode)mode;
 
@@ -121,8 +127,8 @@ namespace ClosingCircle.Sync
                         break;
 
                     default:
-                        // Unknown field from a newer build. Skipping keeps an old client usable rather than
-                        // blanking its zone.
+                        // Unknown field from a newer build.
+                        // Skipping keeps an old client usable rather than blanking its zone.
                         break;
                 }
             }
@@ -171,6 +177,26 @@ namespace ClosingCircle.Sync
                    && int.TryParse(fraction[0], NumberStyles.Integer, Invariant, out index)
                    && int.TryParse(fraction[1], NumberStyles.Integer, Invariant, out count)
                    && count > 0 && index >= 0 && index < count;
+        }
+
+        // The order Encode writes the sv: section in.
+        private enum SettingsField { Announce, Damage, Spread, HasBisector, BisectorX, BisectorZ, Heading, Count }
+
+        private static bool TryReadSettings(string[] v, ref ZoneState state)
+        {
+            if (v.Length != (int)SettingsField.Count) return false;
+            if (!int.TryParse(v[(int)SettingsField.Damage], NumberStyles.Integer, Invariant, out state.Damage))
+                return false;
+            if (!F(v[(int)SettingsField.Spread], out state.Spread)) return false;
+            if (!F(v[(int)SettingsField.BisectorX], out float x) || !F(v[(int)SettingsField.BisectorZ], out float z))
+                return false;
+            if (!F(v[(int)SettingsField.Heading], out state.BisectorHeading)) return false;
+
+            state.Announce = v[(int)SettingsField.Announce] == "1";
+            state.HasBisector = v[(int)SettingsField.HasBisector] == "1";
+            state.BisectorPoint = new Vector2(x, z);
+            state.HasSettings = true;
+            return true;
         }
 
         private static string N(float value) => value.ToString("0.###", Invariant);

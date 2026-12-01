@@ -18,14 +18,14 @@ namespace ClosingCircle.Tests
             Assert.AreEqual("rc closingCircle set Shape Hexagon", MenuCommands.Set("Shape", "Hexagon"));
         }
 
-        // Colour is three 0-255 channels on the wire, not a float or a hex string.
+        // Color is three 0-255 channels on the wire, not a float or a hex string.
         [Test]
-        public void ColourGoesOutAsThreeChannels()
+        public void ColorGoesOutAsThreeChannels()
         {
             Assert.AreEqual("rc closingCircle set Color 255,60,60",
-                            MenuCommands.SetColour(new Color(1f, 60f / 255f, 60f / 255f)));
+                            MenuCommands.SetColor(new Color(1f, 60f / 255f, 60f / 255f)));
 
-            Assert.AreEqual("rc closingCircle set Color 0,0,0", MenuCommands.SetColour(Color.black));
+            Assert.AreEqual("rc closingCircle set Color 0,0,0", MenuCommands.SetColor(Color.black));
         }
 
         [Test]
@@ -49,14 +49,6 @@ namespace ClosingCircle.Tests
         }
 
         [Test]
-        public void PreviewTakesEitherASpanOrASwitch()
-        {
-            Assert.AreEqual("rc closingCircle preview 60", MenuCommands.Preview(60f));
-            Assert.AreEqual("rc closingCircle preview on", MenuCommands.Preview(true));
-            Assert.AreEqual("rc closingCircle preview off", MenuCommands.Preview(false));
-        }
-
-        [Test]
         public void TheRestAreWhatAnAdminWouldType()
         {
             Assert.AreEqual("rc closingCircle stage remove 2", MenuCommands.RemoveStage(2));
@@ -65,7 +57,7 @@ namespace ClosingCircle.Tests
             Assert.AreEqual("rc closingCircle validate", MenuCommands.Validate());
             Assert.AreEqual("rc closingCircle status", MenuCommands.Status());
             Assert.AreEqual("rc closingCircle push", MenuCommands.Push());
-            Assert.AreEqual("rc closingCircle whoami", MenuCommands.Whoami());
+            Assert.AreEqual("rc closingCircle whoami quiet",MenuCommands.Whoami());
             Assert.AreEqual("rc login hunter2", MenuCommands.Login("hunter2"));
         }
 

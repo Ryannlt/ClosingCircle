@@ -1,13 +1,8 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// A player's own view of the zone. Cosmetic only: colour, opacity, height, fade, blur and whether the HUD
-// draws. Solid and Damage are deliberately not here, because a client that could switch those off could walk
-// out of a lethal zone unharmed.
-//
-// These cannot be written into ZoneService, because PlanReceiver overwrites it on every push. Instead the whole
-// look is held as one optional override and the visual layer asks here rather than there, so the server stays
-// authoritative and a push never fights a preference.
+// Cosmetic only: Solid and Damage are not here, because a client that could switch those off could walk out of a lethal zone unharmed.
+// PlanReceiver overwrites ZoneService on every push, so the look is held here as one optional override and the visual asks here instead.
 
 namespace ClosingCircle.Systems
 {
@@ -16,6 +11,9 @@ namespace ClosingCircle.Systems
         private const string StoreKey = "Display";
         private const string SeenPanelKey = "SeenPanel";
         private const string RoundKey = "LastRound.";
+
+        // The look is kept in percent, as the panel and the config show it, and the materials want 0 to 1.
+        private const float Percent = 100f;
 
         private static int _pendingRound;
         private static string _pendingServer;
@@ -26,8 +24,8 @@ namespace ClosingCircle.Systems
 
         public static bool HasOverride => _has;
 
-        // What the visual watches instead of ZoneService.LookVersion, because the look can now change from
-        // either side. Both halves only ever count up, so their sum is a safe change detector.
+        // What the visual watches instead of ZoneService.LookVersion, because the look can now change from either side.
+        // Both halves only ever count up, so their sum is a safe change detector.
         public static int LookVersion => ZoneService.LookVersion + _revision;
 
         private static int _revision;
@@ -43,12 +41,8 @@ namespace ClosingCircle.Systems
             ClientPrefs.SetBool(SeenPanelKey, true);
         }
 
-        // The hint is worth showing once per server session, not once per lifetime: someone who learned the
-        // key months ago on another server should still be told it here.
-        //
-        // A server's round numbering restarts when the server does, and that is the only signal a client gets
-        // that this is a new session rather than the next round of one it has been in all evening. Neither
-        // side can hold a session id, because the mod's assembly reloads on every map change.
+        // The hint is shown once per server session, so someone who learned the key on another server is still told it here.
+        // A server's round numbering restarts when the server does, which is the only session signal a client gets, since the mod reloads on every map change.
         public static void NoteRound(int roundId, string serverName)
         {
             // Load scopes the store by steam id, so writing before it has run would use the wrong keys.
@@ -100,8 +94,7 @@ namespace ClosingCircle.Systems
                 return;
             }
 
-            // A stored string this build cannot read is dropped rather than argued with, so an old format
-            // cannot leave somebody stuck with no way back to the server's look.
+            // A stored string this build cannot read is dropped rather than argued with, so an old format cannot leave somebody stuck with no way back to the server's look.
             Logger.Log($"Stored display settings were discarded: {problem}", LogLevel.DEBUG);
             ClientPrefs.Clear(StoreKey);
         }
@@ -109,16 +102,16 @@ namespace ClosingCircle.Systems
         // The server's look, which is also what a player without an override sees.
         public static DisplaySettings FromServer() => new DisplaySettings
         {
-            Colour = ZoneService.Color,
-            OpacityPercent = ZoneService.Opacity * 100f,
+            Color = ZoneService.Color,
+            OpacityPercent = ZoneService.Opacity * Percent,
             Height = ZoneService.Height,
-            FadePercent = ZoneService.Fade * 100f,
-            BlurPercent = ZoneService.Blur * 100f,
+            FadePercent = ZoneService.Fade * Percent,
+            BlurPercent = ZoneService.Blur * Percent,
             Hud = ZoneService.Hud
         };
 
-        // The server can insist everyone sees its own circle. The override is kept rather than cleared, so a
-        // player's look comes straight back on a server that does not force one.
+        // The server can insist everyone sees its own circle.
+        // The override is kept rather than cleared, so a player's look comes straight back on a server that does not force one.
         public static bool Forced => ZoneService.ForceDisplay && !AdminAccess.IsAdmin;
 
         public static DisplaySettings Effective()
@@ -128,8 +121,7 @@ namespace ClosingCircle.Systems
             if (!_has) return server;
             if (!Forced) return _mine;
 
-            // Forced means the server's wall, but the HUD stays the player's own business: it shows what
-            // anyone can already see, so forcing it would restrict without protecting anything.
+            // Forced means the server's wall, but the HUD stays the player's own business: it shows what anyone can already see, so forcing it would restrict without protecting anything.
             server.Hud = _mine.Hud;
             return server;
         }
@@ -163,23 +155,23 @@ namespace ClosingCircle.Systems
 
         /* What the visual layer actually asks for, so nothing else has to know an override exists. */
 
-        public static Color Colour => Effective().Colour;
+        public static Color Color => Effective().Color;
 
         public static Color Tinted
         {
             get
             {
                 DisplaySettings look = Effective();
-                Color colour = look.Colour;
-                return new Color(colour.r, colour.g, colour.b, look.OpacityPercent / 100f);
+                Color color = look.Color;
+                return new Color(color.r, color.g, color.b, look.OpacityPercent / Percent);
             }
         }
 
         public static float Height => Effective().Height;
 
-        public static float Fade => Effective().FadePercent / 100f;
+        public static float Fade => Effective().FadePercent / Percent;
 
-        public static float Blur => Effective().BlurPercent / 100f;
+        public static float Blur => Effective().BlurPercent / Percent;
 
         public static bool Hud => Effective().Hud;
     }

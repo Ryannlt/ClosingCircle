@@ -1,17 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Where a crowd is, as one point. Serves both live modes.
-//
-// Midpoint is the Team answer: each side's center of mass first, then the point between them, rather than one
-// average over everybody. That difference is the whole reason Team is fair: an average over all players lets
-// the larger or more tightly grouped team drag the zone onto its own ground, while a midpoint of centroids
-// gives twenty against five the same answer as five against five. Same reasoning as the bisector.
-//
-// Centroid is the Players answer, and it takes exactly that drag on purpose: it follows the bodies, not the
-// sides.
-//
-// Takes plain points rather than anything faction-shaped, so the arithmetic is testable without the game.
+// Midpoint is the Team answer: each side's center of mass, then the point between them, so twenty against five gets the same answer as five against five.
+// Centroid is the Players answer, and it lets the larger side drag the zone on purpose.
 
 namespace ClosingCircle.Domain
 {

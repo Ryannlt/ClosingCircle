@@ -1,10 +1,6 @@
 using ClosingCircle.Systems;
 using UnityEngine;
 
-// Bisector:x,z,heading. The fair line, as a point and a bearing in degrees clockwise from north. On a
-// symmetric map that is the map center and the front's bearing. Bisector:CustomSpawns takes the line from the
-// spawn layout the map publishes instead, at every round start.
-
 namespace ClosingCircle.ConfigVariables
 {
     public class SetBisector : IConfigVariable

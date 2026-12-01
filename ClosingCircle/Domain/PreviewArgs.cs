@@ -1,9 +1,7 @@
 using System;
 using System.Globalization;
 
-// What 'preview' accepts, kept pure so the panel's toggle and the typed command are answered by one parser.
-// The panel invented 'on' and 'off' and the command never learned them, which shipped because the test pinned
-// the string the panel sends without ever asking whether anything would accept it.
+// Pure, so the panel and the typed command are answered by one parser.
 
 namespace ClosingCircle.Domain
 {
@@ -12,8 +10,7 @@ namespace ClosingCircle.Domain
         public const float DefaultSeconds = 15f;
         public const float MaxSeconds = 300f;
 
-        // 'on' outlasts any round, and the mod's statics are wiped at the next map change anyway, so this is
-        // 'until turned off' without a second piece of state to say so.
+        // 'on' outlasts any round, and the mod's statics are wiped at the next map change anyway, so this is 'until turned off' without a second piece of state to say so.
         public const float HoldSeconds = 36000f;
 
         public static bool TryParse(string[] args, out float seconds, out string error)
@@ -31,8 +28,7 @@ namespace ClosingCircle.Domain
                 return true;
             }
 
-            // Zero is the off switch the drawing side already understands: it sets its deadline to now, which
-            // fails its own check on the very next frame.
+            // Zero is the off switch the drawing side already understands: it sets its deadline to now, which fails its own check on the very next frame.
             if (word.Equals("off", StringComparison.OrdinalIgnoreCase))
             {
                 seconds = 0f;

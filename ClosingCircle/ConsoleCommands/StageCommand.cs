@@ -4,8 +4,6 @@ using ClosingCircle.Domain;
 using System;
 using UnityEngine;
 
-// stage add|remove|list|clear. The one command that changes the schedule itself.
-
 namespace ClosingCircle.ConsoleCommands
 {
     public class StageCommand : IConsoleCommand
@@ -79,8 +77,8 @@ namespace ClosingCircle.ConsoleCommands
             }
         }
 
-        // Brings the next stage forward. Only Revision is bumped, not PlanVersion: the nesting is untouched,
-        // so a center already rolled for a later stage stays legal and must not be thrown away and re-rolled.
+        // Brings the next stage forward.
+        // Only Revision is bumped, not PlanVersion: the nesting is untouched, so a center already rolled for a later stage stays legal and must not be thrown away and re-rolled.
         private static void Advance(int playerId)
         {
             ZonePlan plan = ZoneService.Plan;

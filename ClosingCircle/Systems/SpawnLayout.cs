@@ -2,13 +2,11 @@ using System;
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// StartCenter and Bisector can follow the map's spawns instead of fixed numbers. Holdfast Custom Spawns moves a
-// map's spawns every seeded round, so a written center and fair line would be wrong by the next round.
-//
-// The two mods are separate assemblies and reflection is off limits, so the map publishes the layout as a plain
-// object and this finds it by name. Any map can meet the contract by hand: an active GameObject named
-// "Holdfast Spawn Layout" whose position is the layout center and whose forward vector lies along the line
-// between the spawns. The fair line runs through the center, square to that line.
+// StartCenter and Bisector can follow the map's spawns instead of fixed numbers.
+// Holdfast Custom Spawns moves a map's spawns every seeded round, so a written center and fair line would be wrong by the next round.
+// The two mods are separate assemblies and reflection is off limits, so the map publishes the layout as a plain object and this finds it by name.
+// Any map can meet the contract by hand: an active GameObject named "Holdfast Spawn Layout" whose position is the layout center and whose forward vector lies along the line between the spawns.
+// The fair line runs through the center, square to that line.
 
 namespace ClosingCircle.Systems
 {
@@ -20,15 +18,15 @@ namespace ClosingCircle.Systems
         public static bool IsArgument(string value) =>
             string.Equals(value?.Trim(), Argument, StringComparison.OrdinalIgnoreCase);
 
-        // An rc 'set' during a round takes effect at once. From the config file it waits for the round start,
-        // because the map may not have published its layout yet when config arrives.
+        // An rc 'set' during a round takes effect at once.
+        // From the config file it waits for the round start, because the map may not have published its layout yet when config arrives.
         public static void ApplyIfRunning()
         {
             if (ZoneService.RoundSeconds > 0f) Apply();
         }
 
-        // Called at every round start on both sides. The map publishes during its own config pass, which the
-        // game runs before any round details go out, so the layout is there by now.
+        // Called at every round start on both sides.
+        // The map publishes during its own config pass, which the game runs before any round details go out, so the layout is there by now.
         public static void Apply()
         {
             if (!ZoneService.StartFromSpawns && !ZoneService.BisectorFromSpawns) return;

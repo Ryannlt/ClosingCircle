@@ -3,8 +3,8 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-// The only route out to the game. Everything the mod does to the world goes through a console command here, so
-// this file and HoldfastSharedMethodsInterface are the only two that name a Holdfast type.
+// The only route out to the game.
+// Everything the mod does to the world goes through a console command here, so this file and HoldfastSharedMethodsInterface are the only two that name a Holdfast type.
 
 namespace ClosingCircle.Core
 {
@@ -40,8 +40,8 @@ namespace ClosingCircle.Core
                 return;
             }
 
-            // A refused command is always worth a warning. Logging failures at DEBUG once hid a broadcast that
-            // was failing every time it fired, and nothing said so unless debug logging happened to be on.
+            // A refused command is always worth a warning.
+            // Logging failures at DEBUG once hid a broadcast that was failing every time it fired, and nothing said so unless debug logging happened to be on.
             if (!success)
             {
                 Logger.Log($"Command refused: '{command}' -> {output}", LogLevel.WARNING);
@@ -53,21 +53,19 @@ namespace ClosingCircle.Core
             Logger.Log($"Executed '{command}' -> output='{output}'", LogLevel.DEBUG);
         }
 
-        // The reason is passed as None on purpose: SendPMWithActionReason skips the private message for exactly
-        // that value, and the wall is explanation enough. An empty reason would suppress it too but would leave
-        // the admin action log reading 'Slap Reason: ' with nothing after it.
+        // The reason is passed as None on purpose: SendPMWithActionReason skips the private message for exactly that value, and the wall is explanation enough.
+        // An empty reason would suppress it too but would leave the admin action log reading 'Slap Reason: ' with nothing after it.
         public static void Slap(int playerId, int damage) =>
             Execute($"serverAdmin slap {playerId} {damage} None", logResult: false);
 
-        // Moving a player is the only way a mod can displace one, and it is silent for a plain id with
-        // coordinates: the chat notice in the teleport command only fires for the "teleport me to them" forms.
+        // Moving a player is the only way a mod can displace one, and it is silent for a plain id with coordinates: the chat notice in the teleport command only fires for the "teleport me to them" forms.
         public static void Teleport(int playerId, Vector3 position) =>
             Execute($"teleport {playerId} " +
                     $"{position.x.ToString(Invariant)},{position.y.ToString(Invariant)},{position.z.ToString(Invariant)}",
                     logResult: false);
 
-        // Command feedback. Visible rather than quiet, because the game console shows the admin an error for
-        // every command it does not recognise, so this is the only place they learn it actually worked.
+        // Command feedback.
+        // Visible rather than quiet, because the game console shows the admin an error for every command it does not recognize, so this is the only place they learn it actually worked.
         public static void Reply(int playerId, string message)
         {
             if (playerId < 0)
@@ -79,8 +77,8 @@ namespace ClosingCircle.Core
             Execute($"serverAdmin privateMessage {playerId} {message}", logResult: false);
         }
 
-        // Top-level command, not a serverAdmin subcommand. ExecuteConsoleCommand passes an admin id of -1,
-        // which the game reads as a game message rather than an admin speaking.
+        // Top-level command, not a serverAdmin subcommand.
+        // ExecuteConsoleCommand passes an admin id of -1, which the game reads as a game message rather than an admin speaking.
         public static void Broadcast(string message) =>
             Execute($"broadcast {message}", logResult: false);
     }

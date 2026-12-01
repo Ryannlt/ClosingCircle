@@ -2,9 +2,7 @@ using ClosingCircle.Domain;
 using System;
 using UnityEngine;
 
-// AddStage:from,to,radius,centerX,centerZ for a fixed center, or AddStage:from,to,radius,mode when the mode
-// decides the center. The mode replaces the coordinates rather than sitting beside them, because writing a
-// position for a stage that will not use it is noise that reads as though it means something.
+// The mode replaces the coordinates rather than sitting beside them, because a position the stage will not use reads as though it means something.
 
 namespace ClosingCircle.ConfigVariables
 {

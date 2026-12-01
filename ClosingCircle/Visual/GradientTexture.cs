@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The fade, as a one pixel wide vertical ramp generated in code. Doing it in the texture rather than a shader
-// is what keeps color, opacity, height and fade adjustable without shipping a single asset.
+// The fade, as a one pixel wide vertical ramp generated in code.
+// Doing it in the texture rather than a shader is what keeps color, opacity, height and fade adjustable without shipping a single asset.
 
 namespace ClosingCircle.Visual
 {

@@ -1,22 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Horses, tracked so the pusher can measure the object it is actually going to move: `teleport` on a mounted
-// player is forwarded to the vehicle, while the player object stays in the saddle a fixed offset away.
-//
-// Mounts are resolved by proximity rather than by the owner id the spawn callback carries, because the SDK has
-// no mount or dismount event and that id would miss anyone who took a loose horse.
+// Horses, tracked so the pusher can measure the object it is actually going to move: `teleport` on a mounted player is forwarded to the vehicle, while the player object stays in the saddle a fixed offset away.
+// Mounts are resolved by proximity rather than by the owner id the spawn callback carries, because the SDK has no mount or dismount event and that id would miss anyone who took a loose horse.
 
 namespace ClosingCircle.Systems
 {
     public static class VehicleRegistry
     {
-        // Comfortably wider than a saddle offset and narrower than the gap between two horses worth telling
-        // apart.
+        // Comfortably wider than a saddle offset and narrower than the gap between two horses worth telling apart.
         private const float MountRadius = 2f;
 
-        // Height does the real work: somebody in a saddle sits well above the horse's root, where somebody
-        // standing beside it shares the ground with it.
+        // Height does the real work: somebody in a saddle sits well above the horse's root, where somebody standing beside it shares the ground with it.
         private const float MountMinRise = 0.5f;
         private const float MountMaxRise = 3f;
 

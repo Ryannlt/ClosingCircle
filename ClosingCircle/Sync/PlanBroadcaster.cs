@@ -4,25 +4,27 @@ using ClosingCircle.Systems;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Server side. Sends the authoritative zone to clients whenever it changes, so an rc edit mid-round does not
-// leave everyone drawing yesterday's plan.
-//
-// Catching up a client who arrived after the last push matters more than it looks: without the plan they fall
-// back on what their own config built, where no stage is resolved and every center reads as its placeholder, so
-// they watch the zone close on the wrong place entirely.
+// A client who missed the last push falls back on its own config, where no center is resolved, and watches the zone close on the wrong place.
 
 namespace ClosingCircle.Sync
 {
     public static class PlanBroadcaster
     {
-        // A connecting client is still loading the map, and its own copy of the mod is not listening yet, so a
-        // single push lands on nothing. There is no ack channel, so try a few times and stop.
+        // A connecting client is still loading the map, and its own copy of the mod is not listening yet, so a single push lands on nothing.
+        // There is no ack channel, so try a few times and stop.
         private static readonly float[] Attempts = { 5f, 15f, 30f };
+
+        // The mod reloads every round, so the server cannot remember who stayed connected through the map change.
+        // Their clients load several seconds after the server and miss the round-start push, and someone in free roam never spawns to be caught up.
+        // So the whole server is sent the plan again a few times while everyone finishes loading.
+        private static readonly float[] RoundStartAttempts = { 5f, 15f, 30f, 60f };
 
         private static int _sentRevision = -1;
 
-        // Everyone connected, against when their catch-up clock started. Held apart from the retry state so a
-        // round change can re-queue the people already watching, who will never connect again to trigger it.
+        private static float _roundStartedAt;
+        private static int _nextRoundStartAttempt;
+
+        // Everyone who connected this round, against when their catch-up clock started.
         private static readonly Dictionary<int, float> Connected = new Dictionary<int, float>();
 
         // Who still needs the plan, against the index of their next attempt.
@@ -34,13 +36,10 @@ namespace ClosingCircle.Sync
         {
             _sentRevision = -1;
             Pending.Clear();
+            Connected.Clear();
 
-            // A new round means a new plan, and the client loading into it can miss the round-start broadcast
-            // exactly as a joining one does.
-            Scratch.Clear();
-            foreach (KeyValuePair<int, float> player in Connected) Scratch.Add(player.Key);
-
-            for (int i = 0; i < Scratch.Count; i++) Queue(Scratch[i]);
+            _roundStartedAt = Time.time;
+            _nextRoundStartAttempt = 0;
         }
 
         public static void OnConnected(int playerId) => Queue(playerId);
@@ -51,14 +50,24 @@ namespace ClosingCircle.Sync
             Pending.Remove(playerId);
         }
 
-        // Called from the round clock. Cheap: an int compare on every frame, work only when something moved.
+        // Cheap enough for every frame: an int compare, with work only when something moved.
         public static void Step()
         {
             CatchUp();
+            CatchUpRoundStart();
 
             if (_sentRevision == ZoneService.Revision) return;
 
             _sentRevision = ZoneService.Revision;
+            PushToAll();
+        }
+
+        private static void CatchUpRoundStart()
+        {
+            if (_nextRoundStartAttempt >= RoundStartAttempts.Length) return;
+            if (Time.time - _roundStartedAt < RoundStartAttempts[_nextRoundStartAttempt]) return;
+
+            _nextRoundStartAttempt++;
             PushToAll();
         }
 
@@ -70,7 +79,8 @@ namespace ClosingCircle.Sync
             Logger.Log($"Pushed zone revision {ZoneService.Revision} to all clients.", LogLevel.DEBUG);
         }
 
-        // The spawn and preview paths. Both also settle the retries: they have the plan now.
+        // The spawn and preview paths.
+        // Both also settle the retries: they have the plan now.
         public static void PushTo(int playerId)
         {
             if (PlayerRegistry.IsBot(playerId)) return;
@@ -81,8 +91,7 @@ namespace ClosingCircle.Sync
 
         private static void Queue(int playerId)
         {
-            // A bot has no client to draw anything and cannot be sent a private message, so queueing one only
-            // buys a refused command per retry.
+            // A bot has no client to draw anything and cannot be sent a private message, so queueing one only buys a refused command per retry.
             if (PlayerRegistry.IsBot(playerId)) return;
 
             Connected[playerId] = Time.time;
@@ -143,7 +152,13 @@ namespace ClosingCircle.Sync
                 OpacityPercent = ZoneService.Opacity * 100f,
                 Height = ZoneService.Height,
                 Fade = ZoneService.Fade,
-                Blur = ZoneService.Blur
+                Blur = ZoneService.Blur,
+                Announce = ZoneService.Announce,
+                Damage = ZoneService.Damage,
+                Spread = ZoneService.Spread,
+                HasBisector = ZoneService.HasBisector,
+                BisectorPoint = ZoneService.BisectorPoint,
+                BisectorHeading = ZoneService.BisectorHeading
             };
         }
     }

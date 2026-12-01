@@ -1,12 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// One definition of what a numeric setting will accept, read by both the validator that guards it and the
-// panel that offers it. The panel therefore cannot present a value the server refuses, which is the bug this
-// exists to make impossible rather than to fix once.
-//
-// FairLine already sets this pattern: the guard and the validator both call it, so they cannot disagree about
-// what fair means. The same reasoning applies to a slider and the rule behind it.
+// Read by both the validator and the panel, so the panel cannot offer a value the server refuses.
 
 namespace ClosingCircle.Domain
 {
@@ -18,13 +13,13 @@ namespace ClosingCircle.Domain
         public bool MinExclusive;
         public bool Whole;
 
-        // What a slider offers, in shown units, so Wire() of either end must still be legal. Separate from the
-        // range above because most keys are unbounded and a slider cannot be.
+        // What a slider offers, in shown units, so Wire() of either end must still be legal.
+        // Separate from the range above because most keys are unbounded and a slider cannot be.
         public float SliderMin;
         public float SliderMax;
 
-        // Multiply a wire value by this to show it. Spread and Fade are 0-1 on the wire but read as
-        // percentages, and sending the percentage is exactly the mistake this removes.
+        // Multiply a wire value by this to show it.
+        // Spread and Fade are 0-1 on the wire but read as percentages, and sending the percentage is exactly the mistake this removes.
         public float Scale;
 
         public bool Holds(float value)

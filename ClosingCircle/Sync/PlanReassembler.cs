@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 
-// Collects the chunks of one pushed plan. Chunks can arrive out of order, a resend can repeat one, and a push
-// can be superseded before it completes, so this holds exactly one sequence at a time and drops the rest.
+// Chunks can arrive out of order, repeat, or be superseded, so this holds exactly one sequence at a time and drops the rest.
 
 namespace ClosingCircle.Sync
 {
@@ -27,7 +26,8 @@ namespace ClosingCircle.Sync
             if (!PlanCodec.TryReadChunk(message, out int sequence, out int index, out int count, out string body))
                 return false;
 
-            // A newer push abandons whatever was half-assembled. An older one is a straggler and is ignored.
+            // A newer push abandons whatever was half-assembled.
+            // An older one is a straggler and is ignored.
             if (sequence != _sequence)
             {
                 if (sequence < _sequence) return false;

@@ -1,8 +1,6 @@
 using UnityEngine;
 
-// Which player this client is, and where they are. Followed rather than asked for, because a mod gets no direct
-// handle on the local player: OnIsClient gives a steam id, OnPlayerJoined maps that to a player id, and
-// OnPlayerSpawned finally hands over the object.
+// A mod gets no direct handle on the local player: OnIsClient gives a steam id, OnPlayerJoined maps it to a player id, and OnPlayerSpawned hands over the object.
 
 namespace ClosingCircle.Systems
 {
@@ -48,8 +46,7 @@ namespace ClosingCircle.Systems
             _body = null;
         }
 
-        // False while spectating, in free flight, or before the first spawn, which all read as "nowhere in
-        // particular" and are handled by the caller rather than guessed at here.
+        // False while spectating, in free flight, or before the first spawn, which all read as "nowhere in particular" and are handled by the caller rather than guessed at here.
         public static bool TryGetGroundPosition(out Vector2 position)
         {
             position = Vector2.zero;

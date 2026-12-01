@@ -1,18 +1,15 @@
 using TMPro;
 using UnityEngine;
 
-// Holdfast's own UI face, borrowed off a live label. A mod ships no font, and the alternative is a typeface
-// that looks nothing like the rest of the HUD.
-//
-// Assigns only the font asset, never the shared material: taking the material as well would inherit whatever
-// colour and outline that label happened to have.
+// Holdfast's own UI face, borrowed off a live label.
+// A mod ships no font, and the alternative is a typeface that looks nothing like the rest of the HUD.
+// Assigns only the font asset, never the shared material: taking the material as well would inherit whatever color and outline that label happened to have.
 
 namespace ClosingCircle.Visual
 {
     public static class GameFont
     {
-        // The search is not cheap and the game's UI may not be up when the mod first ticks, so it is retried on
-        // a timer rather than per frame.
+        // The search is not cheap and the game's UI may not be up when the mod first ticks, so it is retried on a timer rather than per frame.
         private const float RetrySeconds = 1f;
 
         private static TMP_FontAsset _font;

@@ -137,6 +137,40 @@ namespace ClosingCircle.Tests
         }
 
         [Test]
+        public void RoundTrip_CarriesTheServerSettingsThePanelShows()
+        {
+            ZoneState state = MakeState();
+            state.Announce = false;
+            state.Damage = 150;
+            state.Spread = 0.4f;
+            state.HasBisector = true;
+            state.BisectorPoint = new Vector2(12.5f, -40f);
+            state.BisectorHeading = 90f;
+
+            Assert.IsTrue(PlanCodec.TryDecode(PlanCodec.Encode(state), out ZoneState back));
+            Assert.IsTrue(back.HasSettings);
+            Assert.IsFalse(back.Announce);
+            Assert.AreEqual(150, back.Damage);
+            Assert.AreEqual(0.4f, back.Spread, 0.001f);
+            Assert.IsTrue(back.HasBisector);
+            Assert.AreEqual(12.5f, back.BisectorPoint.x, 0.001f);
+            Assert.AreEqual(-40f, back.BisectorPoint.y, 0.001f);
+            Assert.AreEqual(90f, back.BisectorHeading, 0.001f);
+        }
+
+        [Test]
+        public void TryDecode_LeavesSettingsAloneWhenAPlanCarriesNone()
+        {
+            string payload = PlanCodec.Encode(MakeState());
+            int at = payload.IndexOf("|sv:");
+            int end = payload.IndexOf('|', at + 1);
+            string without = end < 0 ? payload.Substring(0, at) : payload.Remove(at, end - at);
+
+            Assert.IsTrue(PlanCodec.TryDecode(without, out ZoneState back));
+            Assert.IsFalse(back.HasSettings);
+        }
+
+        [Test]
         public void TryDecode_RejectsGarbageAndWrongVersions()
         {
             Assert.IsFalse(PlanCodec.TryDecode(null, out _));

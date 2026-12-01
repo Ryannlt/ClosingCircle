@@ -22,7 +22,6 @@ warning and stays inactive.
 - [The settings panel](#the-settings-panel)
 - [The HUD](#the-hud)
 - [Example configs](#example-configs)
-- [Changes](#changes)
 
 ## Config variables
 
@@ -36,7 +35,7 @@ Use `mod_variable` for every rotation or `mod_variable_local` for one. Written a
 | `EnableCircle` | `true` or `false` | `true` |
 | `Shape` | `Circle` `Triangle` `Square` `Pentagon` `Hexagon` `Heptagon` `Octagon`, or a side count of 3 or more | `Circle` |
 | `Rotation` | degrees to turn the shape | `0` |
-| `StartRadius` | metres from center to edge before the first stage | `200` |
+| `StartRadius` | meters from center to edge before the first stage | `200` |
 | `StartCenter` | `x,z`, or `CustomSpawns` to start on the map's spawns | `0,0` |
 | `AddStage` | see [Stages](#stages) | none |
 
@@ -56,7 +55,7 @@ inside instead. Free roam passes through the boundary and is never slapped or pu
 | Variable | Data | Default |
 | --- | --- | --- |
 | `Bisector` | `x,z,heading` in degrees clockwise from north, or `CustomSpawns` to take the line from the map's spawns | none |
-| `Spread` | 0 to 1, how much of the legal range a randomised center may use | `1` |
+| `Spread` | 0 to 1, how much of the legal range a randomized center may use | `1` |
 
 ### Appearance
 
@@ -64,7 +63,7 @@ inside instead. Free roam passes through the boundary and is never slapped or pu
 | --- | --- | --- |
 | `Color` | `r,g,b`, each 0 to 255 | `255,60,60` |
 | `Opacity` | 0 to 100 | `24` |
-| `Height` | metres the wall rises above the ground, 5 or more | `40` |
+| `Height` | meters the wall rises above the ground, 5 or more | `40` |
 | `Fade` | 0 to 1, the share of the height the wall fades over, counted from the top | `0.6` |
 | `Blur` | 0 to 100, how much the wall refracts what is behind it | `0` |
 | `Hud` | `true` or `false`, on-screen zone status for every player | `true` |
@@ -93,7 +92,7 @@ ClosingCircle:AddStage:<fromTime>,<toTime>,<radius>,<mode>
 Times are **seconds remaining in the round**, so `fromTime` is the larger number. The zone holds still until
 `fromTime`, slides to the new circle by `toTime`, then holds again.
 
-Radius means center to edge, so a square with radius 100 is a 200 metre box.
+Radius means center to edge, so a square with radius 100 is a 200 meter box.
 
 Every stage is kept **inside the one before it**, so the next zone is always reachable. A stage can only move
 its center by `previousRadius - thisRadius`. A stage that barely shrinks can barely move.
@@ -179,7 +178,7 @@ to the other.
 
 ## Runtime commands
 
-Admin commands over `rc`. **The game console reports each one as unrecognised** because it dispatches before
+Admin commands over `rc`. **The game console reports each one as unrecognized** because it dispatches before
 handing the command to mods. That message is expected. The real answer arrives as a private message.
 
 ### Stages
@@ -221,8 +220,8 @@ thing. Several pairs are checked in full before any are applied.
 `validate` reports `ERROR` for something that will not work, `WARNING` for something probably unintended, and
 `NOTE` for stages the fairness guard is holding in. It also runs once a round on its own and logs what it finds.
 
-`preview` lasts 15 seconds with no argument. It uses the same colour, height, fade and blur as the live wall
-and follows them as they change.
+`preview` lasts 15 seconds with no argument. It paints the stages flat on the ground in your wall color and fades
+out over its last 5 seconds.
 
 Any change made this way reaches every client immediately, and a player who joins later is caught up when they
 spawn. There is no `reload`, because the game only hands a mod its config at load.
@@ -236,10 +235,10 @@ Opening the panel tells the game a UI has focus, so your character does not read
 
 | Tab | Who | Contents |
 | --- | --- | --- |
-| Display | Everyone | Colour, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
+| Display | Everyone | Color, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
 | Zone | Admin | Every setting above, staged and sent on Apply |
 | Stages | Admin | The stage list, a builder, and Clear all |
-| Actions | Admin | Preview, validate, status, re-send, and advance |
+| Actions | Admin | Preview, next circle, validate, status, re-send, and advance |
 
 Display settings are client side and are saved between rounds and servers. Nothing on the Zone tab is sent
 until **Apply**, since those settings are seen by everybody. Touched rows turn red, and **Revert** discards
@@ -247,6 +246,19 @@ them. **Clear all** and **Advance** take a second press.
 
 The admin tabs unlock by asking the server whether you are an admin. A whitelisted admin unlocks with one
 press and nothing typed. If the server uses a password, a field appears for it.
+
+### Preview for casters
+
+The Preview and Next circle settings on the Actions tab only draw on your screen and are saved on your PC.
+
+- **Show stages** is Off, Timed or Permanent. Timed shows every stage still to come for 10, 30 or 60 seconds,
+  whichever you press, then fades out over its last 5 seconds. Permanent stays on every round until you turn it off.
+- **Fill** is how far in from the line each ring is tinted, in meters, and **Fill opacity** is how strong that
+  tint starts.
+- **Show when closing** paints where a closing stage will end. It fades in over 5 seconds and stays until the
+  circle gets there.
+
+Rings are painted on the terrain itself, under trees and rocks, in your wall color from the Display tab.
 
 ## The HUD
 
@@ -288,7 +300,6 @@ mod_variable_local ClosingCircle:Opacity:35
 mod_variable_local ClosingCircle:Height:55
 mod_variable_local ClosingCircle:Fade:0.35
 mod_variable_local ClosingCircle:Blur:40
-mod_variable_local ClosingCircle:ForceDisplay:true
 
 mod_variable_local ClosingCircle:AddStage:780,690,170,20,-15
 mod_variable_local ClosingCircle:AddStage:600,510,120,Random
@@ -310,17 +321,3 @@ mod_variable_local ClosingCircle:AddStage:540,450,150,Bisector
 mod_variable_local ClosingCircle:AddStage:390,300,90,Bisector
 mod_variable_local ClosingCircle:AddStage:240,150,45,Bisector
 ```
-
-## Changes
-
-### 1.1.0
-
-- `StartCenter` and `Bisector` take `CustomSpawns`, so the circle can follow a map whose spawns move every round.
-  See [Following Custom Spawns](#following-custom-spawns).
-- Centre is spelled Center everywhere. **`StartCentre` is now `StartCenter`.** Update your configs: the old name
-  logs `Unknown setting 'StartCentre'` and is ignored.
-- The server no longer logs a refused `set shouldUnlockMouse` command at the start of every round.
-
-### 1.0.0
-
-- First release.

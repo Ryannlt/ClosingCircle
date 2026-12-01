@@ -3,11 +3,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The panel's vocabulary. Every control is built here so the categories stay a list of what they contain rather
-// than a wall of RectTransform arithmetic, and so one change to the look reaches all of them.
-//
-// Layout is done with layout groups rather than anchored positions: rows size themselves to their content, and
-// nothing has to be re-measured when a label changes.
+// Every control is built here so one change to the look reaches all of them.
+// Layout groups rather than anchored positions, so nothing is re-measured when a label changes.
 
 namespace ClosingCircle.Visual.Menu
 {
@@ -25,6 +22,9 @@ namespace ClosingCircle.Visual.Menu
         public static readonly Color Line = new Color(0.227f, 0.188f, 0.22f, 1f);
 
         public const float Body = 18f;
+
+        // A disabled button keeps its place and fades back to this.
+        private const float DisabledAlpha = 0.35f;
         public const float Small = 16f;
         public const float Tiny = 14f;
 
@@ -36,10 +36,10 @@ namespace ClosingCircle.Visual.Menu
             return node;
         }
 
-        public static Image Panel(GameObject node, Color colour)
+        public static Image Panel(GameObject node, Color color)
         {
             Image image = node.AddComponent<Image>();
-            image.color = colour;
+            image.color = color;
             return image;
         }
 
@@ -68,9 +68,8 @@ namespace ClosingCircle.Visual.Menu
             return group;
         }
 
-        // A zero leaves that axis unset, which for width means the layout group asks the components on this
-        // object and gets nothing: an Image contributes no size and a TMP label is a child, not a sibling. So a
-        // zero width is only ever right for something that also sets flexibleWidth.
+        // A zero leaves that axis unset, which for width means the layout group asks the components on this object and gets nothing: an Image contributes no size and a TMP label is a child, not a sibling.
+        // So a zero width is only ever right for something that also sets flexibleWidth.
         public static LayoutElement Size(GameObject node, float width, float height)
         {
             LayoutElement element = node.GetComponent<LayoutElement>();
@@ -82,7 +81,7 @@ namespace ClosingCircle.Visual.Menu
             return element;
         }
 
-        public static TextMeshProUGUI Text(Transform parent, string text, float size, Color colour,
+        public static TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
                                            TextAlignmentOptions alignment = TextAlignmentOptions.Left)
         {
             GameObject node = Node("Label", parent);
@@ -90,7 +89,7 @@ namespace ClosingCircle.Visual.Menu
             var label = node.AddComponent<TextMeshProUGUI>();
             label.text = text;
             label.fontSize = size;
-            label.color = colour;
+            label.color = color;
             label.alignment = alignment;
             label.enableWordWrapping = false;
             label.raycastTarget = false;
@@ -129,13 +128,12 @@ namespace ClosingCircle.Visual.Menu
             var background = button.GetComponent<Image>();
             if (background != null)
             {
-                Color colour = background.color;
-                background.color = new Color(colour.r, colour.g, colour.b, on ? 1f : 0.35f);
+                Color color = background.color;
+                background.color = new Color(color.r, color.g, color.b, on ? 1f : DisabledAlpha);
             }
         }
 
-        // A button that owns a bool, rather than a uGUI Toggle: the Toggle's own graphics need more wiring than
-        // the behaviour is worth, and this way the tick is drawn the same way everywhere.
+        // A button that owns a bool, rather than a uGUI Toggle: the Toggle's own graphics need more wiring than the behavior is worth, and this way the tick is drawn the same way everywhere.
         public static Button Check(Transform parent, bool on, Action<bool> changed)
         {
             GameObject node = Node("Check", parent);
@@ -218,16 +216,14 @@ namespace ClosingCircle.Visual.Menu
             field.textComponent = label;
             field.text = text;
 
-            // Committed on enter or on losing focus, rather than per keystroke: every keystroke would send an
-            // rc command per character.
+            // Committed on enter or on losing focus, rather than per keystroke: every keystroke would send an rc command per character.
             if (committed != null) field.onEndEdit.AddListener(v => committed(v));
 
             return field;
         }
 
-        // A real dropdown. The list cannot be a child of the button, because the content pane is inside a
-        // ScrollRect whose RectMask2D would clip it, so it is built on the panel's overlay layer instead and
-        // positioned from the button's world corners.
+        // A real dropdown.
+        // The list cannot be a child of the button, because the content pane is inside a ScrollRect whose RectMask2D would clip it, so it is built on the panel's overlay layer instead and positioned from the button's world corners.
         public static Button Choose(Transform parent, string[] options, int index, float width,
                                     Action<string> changed)
         {
@@ -278,31 +274,26 @@ namespace ClosingCircle.Visual.Menu
             Panel(list, Raised);
 
             RectTransform listRect = list.GetComponent<RectTransform>();
-            // Anchored to the overlay's center, because that is where ScreenPointToLocalPointInRectangle
-            // measures from: a local point is relative to the rect's pivot, while anchoredPosition is relative
-            // to the anchor. Anchoring at the corner while positioning from the center put the list half a
-            // window down and to the left.
+            // Anchored to the overlay's center, because that is where ScreenPointToLocalPointInRectangle measures from: a local point is relative to the rect's pivot, while anchoredPosition is relative to the anchor.
+            // Anchoring at the corner while positioning from the center put the list half a window down and to the left.
             listRect.anchorMin = listRect.anchorMax = new Vector2(0.5f, 0.5f);
 
             float height = options.Length * 32f + 8f;
             listRect.sizeDelta = new Vector2(width, height);
 
-            // The button's own corners, expressed in the overlay's space, so the list opens where it belongs
-            // however the pane happens to be scrolled.
+            // The button's own corners, expressed in the overlay's space, so the list opens where it belongs however the pane happens to be scrolled.
             var corners = new Vector3[4];
             anchor.GetWorldCorners(corners);
 
             var parentRect = host as RectTransform;
 
-            // The panel lives in the game's canvas and we do not get to assume its render mode: a camera-space
-            // canvas needs its camera passed, and an overlay one needs a null.
+            // The panel lives in the game's canvas and we do not get to assume its render mode: a camera-space canvas needs its camera passed, and an overlay one needs a null.
             var canvas = host.GetComponentInParent<Canvas>();
             Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
                 ? canvas.worldCamera
                 : null;
 
-            // corners[0] is the bottom-left, so the list hangs below the button; corners[1] is the top-left,
-            // which is where it goes when there is no room underneath.
+            // corners[0] is the bottom-left, so the list hangs below the button; corners[1] is the top-left, which is where it goes when there is no room underneath.
             bool below = true;
             Vector2 local;
 
