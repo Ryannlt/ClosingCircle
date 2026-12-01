@@ -10,8 +10,7 @@ using ClosingCircle.Visual.Menu;
 using Holdfast.Modding;
 using UnityEngine;
 
-// Callbacks in. Together with GameFacade this is the only file that names a Holdfast type, which is what would
-// make a prebuilt DLL build against the game assemblies a small change rather than a rewrite.
+// Together with GameFacade this is the only file that names a Holdfast type, so building against the game assemblies stays a small change.
 
 namespace ClosingCircle
 {
@@ -25,8 +24,7 @@ namespace ClosingCircle
         private static bool _sawRoundTimer;
         private static bool _warnedAboutTimer;
 
-        // A shipped mod guarded its damage this way, so a client that also reports itself as a server cannot
-        // start slapping people.
+        // A shipped mod guarded its damage this way, so a client that also reports itself as a server cannot start slapping people.
         private static bool ShouldEnforce => _isServer && !_isClient;
 
         public void OnModLoaded(ModHandles handles, ModLoadReason reason)
@@ -48,7 +46,6 @@ namespace ClosingCircle
 
             if (!_isClient) return;
 
-            // Scoped by steam id, so two accounts on one machine keep their own look.
             ClientDisplay.Load(identity.SteamId);
             CasterPreview.Load();
 
@@ -57,8 +54,8 @@ namespace ClosingCircle
             if (plan != null) PlanReceiver.Apply(plan);
         }
 
-        // HBox unloads the mod at every map rotation and when leaving a server. The zone's objects and the panel's
-        // listeners go with it, and a panel left open gives the game its input back.
+        // HBox unloads the mod at every map rotation and when leaving a server.
+        // The zone's objects and the panel's listeners go with it, and a panel left open gives the game its input back.
         public void OnModUnloaded(ModUnloadReason reason)
         {
             ZoneVisual.Reset();
@@ -80,7 +77,6 @@ namespace ClosingCircle
         public void OnRoundDetails(int roundId, string serverName, string mapName, FactionCountry attackingFaction,
                                    FactionCountry defendingFaction, GameplayMode gameplayMode, GameType gameType)
         {
-            // Client side only: this decides whether the panel hint is due again on this server.
             if (_isClient) ClientDisplay.NoteRound(roundId, serverName);
 
             _sawRoundTimer = false;
@@ -92,8 +88,8 @@ namespace ClosingCircle
             ZoneVisual.Reset();
             ZoneWall.Reset();
             ZoneHud.Reset();
-            // Client only. The panel's reset releases the game's input lock with a client console command, which
-            // a server refuses as an unknown parameter every round.
+            // Client only.
+            // The panel's reset releases the game's input lock with a client console command, which a server refuses as an unknown parameter every round.
             if (_isClient) ZonePanel.Reset();
             ZonePusher.Reset();
             LocalPlayer.Reset();
@@ -106,8 +102,7 @@ namespace ClosingCircle
             PlanPreview.Reset();
             NextRing.Reset();
 
-            // After the resets, so the broadcaster publishes what it reads, and before the round line, so that line
-            // shows where the circle will really start.
+            // After the resets, so the broadcaster publishes what it reads, and before the round line, so that line shows where the circle will really start.
             SpawnLayout.Apply();
 
             // The resets and the spawn layout both write over the zone, and the server's plan has to stay on top.
@@ -119,8 +114,7 @@ namespace ClosingCircle
         // Fires every frame on both sides with the same synchronized value, so it is the only clock the mod needs.
         public void OnUpdateTimeRemaining(float time)
         {
-            // Both of these run before the guards below: a change must reach clients even while the zone is
-            // switched off, and a preview must draw on a rotation that has no round timer at all.
+            // Both of these run before the guards below: a change must reach clients even while the zone is switched off, and a preview must draw on a rotation that has no round timer at all.
             if (ShouldEnforce) PlanBroadcaster.Step();
             if (_isClient)
             {
@@ -131,8 +125,8 @@ namespace ClosingCircle
                 PlanPreview.Draw(time);
             }
 
-            // Hiding has to happen on this path rather than behind an early return. Skipping the client
-            // entirely is what left a zone switched off mid-round still drawn and still solid.
+            // Hiding has to happen on this path rather than behind an early return.
+            // Skipping the client entirely is what left a zone switched off mid-round still drawn and still solid.
             if (!ZoneService.Enabled || time < 0f)
             {
                 if (_isClient)
@@ -150,13 +144,11 @@ namespace ClosingCircle
 
             if (ShouldEnforce)
             {
-                // The round length is only knowable from the clock, so the audit waits for the first tick
-                // rather than running back when config arrived.
+                // The round length is only knowable from the clock, so the audit waits for the first tick rather than running back when config arrived.
                 ZoneService.NoteRoundClock(time);
                 PlanAudit.ReportOnce();
 
-                // Before the enforcer, so a stage that comes due this frame is enforced at its resolved
-                // center rather than at the one it is about to stop using.
+                // Before the enforcer, so a stage that comes due this frame is enforced at its resolved center rather than at the one it is about to stop using.
                 CenterResolver.Step(time);
                 ZoneEnforcer.Step(time);
                 ZonePusher.Step(ZoneService.Evaluate(time));
@@ -174,8 +166,7 @@ namespace ClosingCircle
             }
         }
 
-        // The game reports a flat -1 both when a rotation has no round timer at all and when a round has run
-        // past its end, and those are indistinguishable from here unless a real value arrived first.
+        // The game reports a flat -1 both when a rotation has no round timer at all and when a round has run past its end, and those are indistinguishable from here unless a real value arrived first.
         private static void WarnAboutTimerOnce()
         {
             if (_warnedAboutTimer) return;
@@ -236,8 +227,8 @@ namespace ClosingCircle
 
             if (!ShouldEnforce) return;
 
-            // The game only runs rc commands for logged-in admins, so reaching here is proof enough. It is also
-            // how a password login from an earlier round, which the registry never saw, gets the panel back.
+            // The game only runs rc commands for logged-in admins, so reaching here is proof enough.
+            // It is also how a password login from an earlier round, which the registry never saw, gets the panel back.
             AdminRegistry.Grant(playerId);
             ConsoleCommandHandler.Process(playerId, input);
         }

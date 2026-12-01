@@ -2,20 +2,14 @@ using ClosingCircle.Domain;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Server side. Decides each stage's center as early as it can be known, then leaves the existing broadcaster to
-// push it, so the preview shows where the zone will actually go rather than a guess that snaps on the day.
-//
-// Resolving early does not make the zone jump. PlanEvaluator returns the previous stage's state untouched until
-// a stage's FromTime arrives, so a future center has no effect on the zone at all until its close begins; the
-// slide belongs to the evaluator, not to when the dice were rolled.
+// Each stage's center is decided as early as it can be known, so the preview shows where the zone will really go.
+// Resolving early never moves the zone, because PlanEvaluator ignores a future stage's center until its FromTime.
 
 namespace ClosingCircle.Centers
 {
     public static class CenterResolver
     {
-        // A mode that reads live state is decided slightly before its stage begins, so the push carrying the
-        // answer has time to reach the clients before the slide toward it starts. Costs nothing: PlanEvaluator
-        // ignores a future stage's center until its FromTime whenever it was decided.
+        // A live mode is decided slightly before its stage begins, so the push carrying it reaches clients before the slide starts.
         private const float ResolveLead = 3f;
 
         private static readonly Dictionary<CenterMode, ICenterSelector> Selectors =
@@ -52,8 +46,7 @@ namespace ClosingCircle.Centers
             Vector2 previousCenter = plan.StartCenter;
             float previousRadius = plan.StartRadius;
 
-            // Walked by index rather than tracked with a counter, because adding a stage at runtime re-sorts
-            // the list and would leave any counter pointing at the wrong one.
+            // Walked by index rather than tracked with a counter, because adding a stage at runtime re-sorts the list and would leave any counter pointing at the wrong one.
             for (int i = 0; i < plan.Count; i++)
             {
                 Stage stage = plan.Stages[i];
@@ -62,13 +55,8 @@ namespace ClosingCircle.Centers
                 {
                     bool due = timeRemaining < stage.FromTime + ResolveLead;
 
-                    // Everything after this nests inside its circle, so if this one cannot be known yet then
-                    // nothing beyond it can be either.
-                    //
-                    // Break, never return. This method ends by publishing what it decided, and returning past
-                    // that threw the notification away: a stage resolved on the same pass reached nobody, so
-                    // clients kept interpolating toward an unresolved placeholder center and drew a circle the
-                    // server was not enforcing.
+                    // Everything after this nests inside its circle, so if this one cannot be known yet nothing beyond it can be either.
+                    // Break, never return: returning skipped the publish below, so a stage resolved on the same pass reached no client and they drew a circle the server was not enforcing.
                     if (!due && !CanResolveEarly(stage.Mode)) break;
 
                     plan.ResolveStage(i, Decide(plan, i, stage, previousCenter, previousRadius));
@@ -84,8 +72,8 @@ namespace ClosingCircle.Centers
             if (changed) ZoneService.MarkChanged();
         }
 
-        // Adding or removing a stage changes what the ones after it nest inside, so their rolls are void. A
-        // stage already closing or finished keeps its center: the zone is flying to it.
+        // Adding or removing a stage changes what the ones after it nest inside, so their rolls are void.
+        // A stage already closing or finished keeps its center: the zone is flying to it.
         private static bool DropStaleFutures(ZonePlan plan, float timeRemaining)
         {
             if (_seenPlanVersion == ZoneService.PlanVersion) return false;
@@ -125,17 +113,15 @@ namespace ClosingCircle.Centers
                 LineDirection = CenterMath.Direction(ZoneService.BisectorHeading)
             };
 
-            // Nesting is enforced here rather than trusted to each selector, so no mode can produce a zone the
-            // players inside the previous one cannot reach.
+            // Nesting is enforced here rather than trusted to each selector, so no mode can produce a zone the players inside the previous one cannot reach.
             Vector2 center = CenterMath.Nest(previousCenter, previousRadius, stage.Radius,
                                              selector.Resolve(context));
 
             return KeepFairLineInReach(plan, index, stage, previousCenter, previousRadius, center);
         }
 
-        // The same idea one step further: a randomized stage must not wander so far that a later bisector stage
-        // can no longer reach the fair line. A written center is an instruction and is left alone, so a Fixed
-        // stage that strands a later one is the validator's to report rather than this method's to move.
+        // The same idea one step further: a randomized stage must not wander so far that a later bisector stage can no longer reach the fair line.
+        // A written center is an instruction and is left alone, so a Fixed stage that strands a later one is the validator's to report rather than this method's to move.
         private static Vector2 KeepFairLineInReach(ZonePlan plan, int index, Stage stage, Vector2 previousCenter,
                                                    float previousRadius, Vector2 center)
         {

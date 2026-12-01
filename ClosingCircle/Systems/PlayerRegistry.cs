@@ -2,8 +2,7 @@ using Holdfast.Modding;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Who is alive and where they are. The alive flag is not optional: a corpse's player object stays non-null and
-// the same player id comes back on respawn, so liveness cannot be read off the object.
+// A corpse's player object stays non-null and its id comes back on respawn, so liveness cannot be read off the object.
 
 namespace ClosingCircle.Systems
 {
@@ -38,8 +37,8 @@ namespace ClosingCircle.Systems
             Players[playerId] = entry;
         }
 
-        // Bots have no client, so nothing that talks to one should try. Tracked separately from the spawn
-        // record because OnPlayerJoined tells us this before OnPlayerSpawned tells us anything else.
+        // Bots have no client, so nothing that talks to one should try.
+        // Tracked separately from the spawn record because OnPlayerJoined tells us this before OnPlayerSpawned tells us anything else.
         private static readonly HashSet<int> Bots = new HashSet<int>();
 
         public static void OnJoined(int playerId, bool isBot)

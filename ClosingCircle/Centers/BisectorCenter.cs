@@ -1,9 +1,7 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// Places the center somewhere along the configured fair line. On a map where both spawns sit equidistant from
-// that line, every point on it leaves them equidistant, so this is the only randomness that costs nobody
-// ground.
+// On a map where both spawns sit equidistant from the fair line, every point on it leaves them equidistant, so this is the only randomness that costs nobody ground.
 
 namespace ClosingCircle.Centers
 {
@@ -28,8 +26,7 @@ namespace ClosingCircle.Centers
             if (!CenterMath.TryChord(context.PreviousCenter, allowed, ZoneService.BisectorPoint, direction,
                                      out float tMin, out float tMax))
             {
-                // Fair and reachable cannot both be had here, so keep it reachable and make the config error
-                // loud rather than quietly playing an unfair round.
+                // Fair and reachable cannot both be had here, so keep it reachable and make the config error loud rather than quietly playing an unfair round.
                 Logger.Log($"Stage {context.Index}: the bisector does not pass within reach of the previous " +
                            "circle, so this stage cannot be placed fairly. Check Bisector against the " +
                            "stage radii.", LogLevel.WARNING);

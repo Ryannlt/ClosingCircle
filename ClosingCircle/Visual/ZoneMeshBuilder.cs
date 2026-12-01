@@ -1,14 +1,7 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// Two ways to build the same wall, because the wall and the preview want opposite things.
-//
-// Build gives a unit mesh the wall scales by its transform, which is what lets it update every frame for free.
-// BuildFitted gives a world-space mesh whose base sits on the ground at every segment, which the preview wants
-// because it rebuilds only on change and its whole job is showing where the boundary meets the terrain.
-//
-// Both duplicate their vertices with flipped normals so the wall reads from inside as well, which saves
-// depending on a shader that exposes a cull mode.
+// Duplicates its vertices with flipped normals so the wall reads from inside without a shader cull mode.
 
 namespace ClosingCircle.Visual
 {
@@ -22,11 +15,6 @@ namespace ClosingCircle.Visual
 
             return Assemble(ring, ground, 1f, $"ClosingCircle_{shape.Sides}gon");
         }
-
-        // World space, with one ground height per ring vertex. UV v stays 0 at the ground and 1 at the top, so
-        // the alpha ramp is ground-relative by construction and every stage can share one material.
-        public static Mesh BuildFitted(Vector2[] ring, float[] ground, float height) =>
-            Assemble(ring, ground, height, "ClosingCircle_Fitted");
 
         private static Mesh Assemble(Vector2[] ring, float[] ground, float height, string name)
         {

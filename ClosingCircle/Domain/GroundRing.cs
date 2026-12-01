@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// A stage painted flat on the ground: a thin solid line along its edge, with a tint fading inward from it.
 // Vertex colors are white with the shape's alpha, so the caller tints and fades the ring through its materials without a rebuild.
 // The line and the tint are separate submeshes, so the tint's strength is a material setting too.
 
@@ -41,7 +40,6 @@ namespace ClosingCircle.Domain
             return row;
         }
 
-        // Two closed rows of the same length become a band of quads.
         public static void Connect(List<int> triangles, RingRow outer, RingRow inner)
         {
             for (int i = 0; i < outer.Count; i++)

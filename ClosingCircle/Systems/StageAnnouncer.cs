@@ -1,8 +1,7 @@
 using ClosingCircle.Core;
 using ClosingCircle.Domain;
 
-// Tells players when the zone starts moving. Server side, and it fires on the frame the active stage changes
-// rather than on every frame that a stage is active.
+// Fires on the frame the active stage changes rather than on every frame a stage is active.
 
 namespace ClosingCircle.Systems
 {

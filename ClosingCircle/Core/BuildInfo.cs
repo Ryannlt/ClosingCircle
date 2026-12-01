@@ -1,8 +1,5 @@
-// Who built this and when, shown along the bottom of the panel whenever it has no command to report.
-//
-// Constants rather than anything discovered at runtime: reading assembly attributes means System.Reflection,
-// which the uMod verifier refuses outright. Built is stamped by the editor helper in Editor/StampBuildInfo.cs,
-// so it is one menu click before a release rather than a date anyone has to remember to type.
+// Constants, because reading assembly attributes means System.Reflection, which the uMod verifier refuses.
+// Built is stamped by Editor/StampBuildInfo.cs.
 
 namespace ClosingCircle.Core
 {

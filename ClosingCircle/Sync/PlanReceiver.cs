@@ -2,9 +2,7 @@ using ClosingCircle.Domain;
 using ClosingCircle.Visual.Menu;
 using UnityEngine;
 
-// Client side. The server keeps its plan in the synced session store, and that plan simply overwrites whatever
-// config produced. The store can deliver it before this client has read its own config or reset for the round, so
-// the latest one is kept and laid over again after both.
+// The store can deliver the server's plan before this client has read its own config or reset for the round, so the latest one is kept and laid over again after both.
 
 namespace ClosingCircle.Sync
 {
@@ -27,8 +25,8 @@ namespace ClosingCircle.Sync
             Apply(state);
             Logger.Log($"Applied the server's zone: {ZoneService.Describe()}", LogLevel.DEBUG);
 
-            // An open panel is showing these values, so it has to follow them. Staged edits survive the
-            // rebuild, which is the point of holding them outside the widgets.
+            // An open panel is showing these values, so it has to follow them.
+            // Staged edits survive the rebuild, which is the point of holding them outside the widgets.
             if (ZonePanel.IsOpen) ZonePanel.Refresh();
         }
 
@@ -57,8 +55,7 @@ namespace ClosingCircle.Sync
             ZoneService.Fade = state.Fade;
             ZoneService.Blur = state.Blur;
 
-            // Only shown in the admin panel on a client, but without these it showed this client's config and
-            // flipped a toggle straight back after the server had taken the change.
+            // Only shown in the admin panel on a client, but without these it showed this client's config and flipped a toggle straight back after the server had taken the change.
             if (state.HasSettings)
             {
                 ZoneService.Announce = state.Announce;
@@ -73,8 +70,8 @@ namespace ClosingCircle.Sync
             ZoneService.SetShape(state.Sides, state.Rotation);
             ZoneService.MarkLookChanged();
 
-            // And the revision, which is what an open preview watches to know it has gone stale. Safe on a
-            // client: only the server writes the store, so this cannot echo back out.
+            // And the revision, which is what an open preview watches to know it has gone stale.
+            // Safe on a client: only the server writes the store, so this cannot echo back out.
             ZoneService.MarkChanged();
         }
     }

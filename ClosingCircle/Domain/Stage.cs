@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// One closing step. Times are seconds remaining in the round, so FromTime is always the larger of the two.
+// Times are seconds remaining in the round, so FromTime is always the larger of the two.
 
 namespace ClosingCircle.Domain
 {
@@ -12,8 +12,8 @@ namespace ClosingCircle.Domain
         public Vector2 Center;
         public CenterMode Mode;
 
-        // The center as written. Kept apart from Center so resolving never destroys the configuration and a
-        // second round cannot randomize from the first round's result.
+        // The center as written.
+        // Kept apart from Center so resolving never destroys the configuration and a second round cannot randomize from the first round's result.
         public Vector2 ConfiguredCenter;
 
         // Set once the center has been decided for this round, so a stage is never re-rolled mid-close.

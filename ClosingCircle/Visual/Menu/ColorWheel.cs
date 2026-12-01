@@ -3,11 +3,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Hue around the circumference, saturation with the radius, brightness on a slider beside it. A wheel rather
-// than a triangle because the hit test is one conversion to polar, and a triangle's is not.
-//
-// The texture is generated the way GradientTexture already builds the wall's ramp, since the mod ships no
-// images. Built once and shared: it never changes, only the marker moves.
+// A wheel rather than a triangle because the hit test is one conversion to polar.
+// Built once and shared, since it never changes and only the marker moves.
 
 namespace ClosingCircle.Visual.Menu
 {
@@ -26,8 +23,8 @@ namespace ClosingCircle.Visual.Menu
         private float _saturation = 1f;
         private float _value = 1f;
 
-        // Raised on drag only. A change that came from the channel sliders must not echo back out, or the two
-        // controls chase each other.
+        // Raised on drag only.
+        // A change that came from the channel sliders must not echo back out, or the two controls chase each other.
         public Action<Color> Picked;
 
         public static Texture2D Face()
@@ -70,8 +67,7 @@ namespace ClosingCircle.Visual.Menu
             return _face;
         }
 
-        // Cached alongside the texture: the panel rebuilds its categories on every push, and creating a sprite
-        // per rebuild leaked one each time.
+        // Cached alongside the texture: the panel rebuilds its categories on every push, and creating a sprite per rebuild leaked one each time.
         public static Sprite Sprite()
         {
             if (_sprite != null) return _sprite;
@@ -104,8 +100,8 @@ namespace ClosingCircle.Visual.Menu
 
         public float Value => _value;
 
-        // The controller's way in: the stick moves the marker across the wheel the way it points, through the
-        // middle when that is the way there. A black pick has no color to steer, so it is lit first.
+        // The controller's way in: the stick moves the marker across the wheel the way it points, through the middle when that is the way there.
+        // A black pick has no color to steer, so it is lit first.
         public void Steer(Vector2 delta)
         {
             float angle = _hue * Mathf.PI * 2f;

@@ -6,12 +6,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// The panel. Two audiences from one window: any player adjusting how the zone looks on their own screen, and an
-// admin driving the mod without typing rc.
-//
-// Parented into the game's Main Canvas like the HUD, so it inherits the scaler and the player's UI scale
-// setting. Unlike the HUD it is last sibling and carries a GraphicRaycaster, because it is clicked.
-
 namespace ClosingCircle.Visual.Menu
 {
     public static class ZonePanel
@@ -19,8 +13,8 @@ namespace ClosingCircle.Visual.Menu
         private const string ObjectName = "ClosingCirclePanel";
         private const string CanvasName = "Main Canvas";
 
-        // Above anything the game draws. Unity's ceiling is 32767, and the escape menu is the thing this has
-        // to beat.
+        // Above anything the game draws.
+        // Unity's ceiling is 32767, and the escape menu is the thing this has to beat.
         private const int SortingOrder = 30000;
 
         private static readonly Vector2 Reference = new Vector2(2560f, 1440f);
@@ -63,8 +57,7 @@ namespace ClosingCircle.Visual.Menu
             Close();
             PadNavigator.Forget();
 
-            // Unconditional rather than relying on Close: a panel open across a map change is torn down by the
-            // assembly reload, not by us, so nothing would have released the flag.
+            // Unconditional rather than relying on Close: a panel open across a map change is torn down by the assembly reload, not by us, so nothing would have released the flag.
             InputFocus.Reset();
 
             if (_object != null) Object.Destroy(_object);
@@ -82,16 +75,15 @@ namespace ClosingCircle.Visual.Menu
             MenuCategories.ClearPending();
         }
 
-        // Driven from the client's frame callback, like everything else here.
         public static void Step()
         {
             if (GameFacade.PanelKeyPressed()) Toggle();
 
             if (!_open) return;
 
-            // Escape closes an open dropdown and nothing more. It deliberately does not close the panel: it
-            // is the key that opens the game's own menu, and the panel is meant to stay up over it. The open
-            // key and the X are the ways out, and on a controller so is the back button.
+            // Escape closes an open dropdown and nothing more.
+            // It deliberately does not close the panel: it is the key that opens the game's own menu, and the panel is meant to stay up over it.
+            // The open key and the X are the ways out, and on a controller so is the back button.
             if (Input.GetKeyDown(KeyCode.Escape) && OverlayOpen)
             {
                 CloseOverlay();
@@ -135,8 +127,7 @@ namespace ClosingCircle.Visual.Menu
             _wasLock = Cursor.lockState;
             _wasVisible = Cursor.visible;
 
-            // The game's own "a UI has focus" flag, which stops the character reading the keyboard while
-            // somebody types coordinates into a field.
+            // The game's own "a UI has focus" flag, which stops the character reading the keyboard while somebody types coordinates into a field.
             InputFocus.Take();
 
             MatchGameScale();
@@ -172,8 +163,7 @@ namespace ClosingCircle.Visual.Menu
             _wire.color = string.IsNullOrEmpty(command) ? MenuWidgets.Faint : MenuWidgets.Ok;
         }
 
-        // The server's answer to the last command, in the same line, so an admin sees what happened without
-        // anything reaching chat.
+        // The server's answer to the last command, in the same line, so an admin sees what happened without anything reaching chat.
         public static void Answered(string reply, bool ok)
         {
             if (_wire == null) return;
@@ -182,8 +172,7 @@ namespace ClosingCircle.Visual.Menu
             _wire.color = ok ? MenuWidgets.Ok : MenuWidgets.Accent;
         }
 
-        // Rebuilds the visible category, which is how a category reflects state that changed elsewhere: an
-        // admin unlocking, or a push arriving.
+        // Rebuilds the visible category, which is how a category reflects state that changed elsewhere: an admin unlocking, or a push arriving.
         public static void Refresh()
         {
             BuildRail();
@@ -210,8 +199,7 @@ namespace ClosingCircle.Visual.Menu
 
             for (int i = _paneHost.childCount - 1; i >= 0; i--) Object.Destroy(_paneHost.GetChild(i).gameObject);
 
-            // Destroy is deferred to the end of the frame, so the fresh content would otherwise be laid out
-            // alongside the old children it is replacing.
+            // Destroy is deferred to the end of the frame, so the fresh content would otherwise be laid out alongside the old children it is replacing.
             for (int i = 0; i < _paneHost.childCount; i++) _paneHost.GetChild(i).gameObject.SetActive(false);
 
             GameObject pane = MenuWidgets.Node("Pane", _paneHost);
@@ -260,8 +248,7 @@ namespace ClosingCircle.Visual.Menu
 
                 if (!locked) continue;
 
-                // A word rather than a glyph: the font is borrowed off a live Holdfast label at runtime and
-                // there is no promise it carries a padlock.
+                // A word rather than a glyph: the font is borrowed off a live Holdfast label at runtime and there is no promise it carries a padlock.
                 TextMeshProUGUI tag = MenuWidgets.Text(tab.transform, "LOCKED", MenuWidgets.Tiny,
                                                        MenuWidgets.Faint, TextAlignmentOptions.Right);
 
@@ -316,7 +303,8 @@ namespace ClosingCircle.Visual.Menu
             BuildBody();
         }
 
-        // The X in the corner, for a mouse. A console has nothing to press it with, and the back button closes.
+        // The X in the corner, for a mouse.
+        // A console has nothing to press it with, and the back button closes.
         private static void BuildClose(GameObject title)
         {
             GameObject close = MenuWidgets.Node("Close", title.transform);
@@ -336,7 +324,6 @@ namespace ClosingCircle.Visual.Menu
 
         private static void BuildBody()
         {
-            // Rail
             GameObject rail = MenuWidgets.Node("Rail", _window.transform);
             MenuWidgets.Panel(rail, MenuWidgets.Rail);
             RectTransform railRect = rail.GetComponent<RectTransform>();
@@ -368,8 +355,8 @@ namespace ClosingCircle.Visual.Menu
             contentRect.pivot = new Vector2(0.5f, 1f);
             contentRect.anchoredPosition = Vector2.zero;
 
-            // A fresh RectTransform carries Unity's default 100x100. Stretched between the viewport's edges on
-            // a centered pivot, that leftover 100 hangs 50px off each side and clips every label in the pane.
+            // A fresh RectTransform carries Unity's default 100x100.
+            // Stretched between the viewport's edges on a centered pivot, that leftover 100 hangs 50px off each side and clips every label in the pane.
             contentRect.sizeDelta = new Vector2(0f, contentRect.sizeDelta.y);
 
             MenuWidgets.Column(content, 0f, new RectOffset(0, 0, 0, 0));
@@ -417,10 +404,9 @@ namespace ClosingCircle.Visual.Menu
             Categories.Add(new MenuCategory("Actions", true, MenuCategories.BuildActions));
         }
 
-        // Its own root canvas, unlike the HUD, which is parented into the game's. A nested canvas can only
-        // sort within its own root, so it could never draw over the escape menu however high its order was.
-        // The escape menu is the one place a player can type without driving their character, which is
-        // exactly where this panel needs to be usable.
+        // Its own root canvas, unlike the HUD, which is parented into the game's.
+        // A nested canvas can only sort within its own root, so it could never draw over the escape menu however high its order was.
+        // The escape menu is the one place a player can type without driving their character, which is exactly where this panel needs to be usable.
         private static void Attach()
         {
             var own = _object.AddComponent<Canvas>();
@@ -435,8 +421,7 @@ namespace ClosingCircle.Visual.Menu
             MatchGameScale();
             MenuWidgets.Stretch(_object.GetComponent<RectTransform>(), 0f);
 
-            // Releases the input flag if the scene is torn down under us, which a disconnect does and no
-            // callback announces.
+            // Releases the input flag if the scene is torn down under us, which a disconnect does and no callback announces.
             _object.AddComponent<InputFocusGuard>();
 
             // Unlike the HUD this one is clicked, so it needs a raycaster and an event system to feed it.
@@ -444,9 +429,8 @@ namespace ClosingCircle.Visual.Menu
             EnsureEventSystem();
         }
 
-        // Standing on its own canvas costs the panel the UI scale it used to inherit, so the setting is read
-        // off the game's own scaler instead of guessed at. Re-read on every open, since it can change while
-        // the panel is closed.
+        // Standing on its own canvas costs the panel the UI scale it used to inherit, so the setting is read off the game's own scaler instead of guessed at.
+        // Re-read on every open, since it can change while the panel is closed.
         private static void MatchGameScale()
         {
             if (_scaler == null) return;
@@ -461,7 +445,8 @@ namespace ClosingCircle.Visual.Menu
             _scaler.matchWidthOrHeight = theirs.matchWidthOrHeight;
         }
 
-        // The game will normally have one. Adding a second would break both, so this only fills a gap.
+        // The game will normally have one.
+        // Adding a second would break both, so this only fills a gap.
         private static void EnsureEventSystem()
         {
             if (EventSystem.current != null) return;

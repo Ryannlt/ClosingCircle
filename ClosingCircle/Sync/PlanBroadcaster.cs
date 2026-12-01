@@ -3,12 +3,8 @@ using ClosingCircle.Domain;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Server side. Keeps the authoritative zone in the synced session store whenever it changes, so an rc edit
-// mid-round does not leave everyone drawing yesterday's plan.
-//
-// The store also hands the whole of it to anyone who connects later. That matters more than it looks: without the
-// plan a late client falls back on what its own config built, where no stage is resolved and every center reads
-// as its placeholder, so they watch the zone close on the wrong place entirely.
+// The store also hands the plan to anyone who connects later.
+// Without it a late client falls back on its own config, where no center is resolved, and watches the zone close on the wrong place.
 
 namespace ClosingCircle.Sync
 {
@@ -18,7 +14,7 @@ namespace ClosingCircle.Sync
 
         public static void Reset() => _sentRevision = -1;
 
-        // Called from the round clock. Cheap: an int compare on every frame, work only when something moved.
+        // Cheap enough for every frame: an int compare, with work only when something moved.
         public static void Step()
         {
             if (_sentRevision == ZoneService.Revision) return;

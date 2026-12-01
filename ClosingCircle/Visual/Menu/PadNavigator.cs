@@ -5,12 +5,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Drives the open panel from a controller. Every move is decided here among the panel's own controls, so the
-// selection cannot wander into the game's menus underneath, and the game's event system is told to stop sending
-// navigation while it runs, so no press is taken twice.
-//
-// The selection is shown the way the game's settings show theirs: a thin gold box, around the whole row when the
-// row holds nothing else to select (a slider with its caption and number), and the text inside it turns gold.
+// Every move is decided here among the panel's own controls, so the selection cannot wander into the game's menus underneath.
+// The game's event system is told to stop sending navigation while it runs, so no press is taken twice.
+// The selection is a thin gold box like the game's settings, around the whole row when it holds nothing else to select.
 
 namespace ClosingCircle.Visual.Menu
 {
@@ -25,8 +22,7 @@ namespace ClosingCircle.Visual.Menu
 
         private static readonly Color Gold = new Color(0.851f, 0.702f, 0.396f);
 
-        // Leaning sideways costs more than going straight, so a control directly below wins over a nearer one
-        // off to the side.
+        // Leaning sideways costs more than going straight, so a control directly below wins over a nearer one off to the side.
         private const float SidewaysWeight = 2f;
 
         // Wheel radii per second the marker travels at full stick.
@@ -35,8 +31,8 @@ namespace ClosingCircle.Visual.Menu
         private static readonly List<Selectable> Candidates = new List<Selectable>();
         private static readonly Vector3[] Corners = new Vector3[4];
 
-        // Moves a layout cannot express by position, set by whoever builds the page: the color wheel sits beside
-        // the channel sliders but is reached by going up from the first of them. Cleared with every page.
+        // Moves a layout cannot express by position, set by whoever builds the page: the color wheel sits beside the channel sliders but is reached by going up from the first of them.
+        // Cleared with every page.
         private struct NavLink
         {
             public GameObject From;
@@ -46,8 +42,7 @@ namespace ClosingCircle.Visual.Menu
 
         private static readonly List<NavLink> Links = new List<NavLink>();
 
-        // Any control on the move's own line wins over every control off it, so a wide key on the keyboard's
-        // bottom row goes to its neighbor rather than up to a nearer letter.
+        // Any control on the move's own line wins over every control off it, so a wide key on the keyboard's bottom row goes to its neighbor rather than up to a nearer letter.
         private const float OffLine = 100000f;
 
         private const float StickLogEvery = 1f;
@@ -132,8 +127,8 @@ namespace ClosingCircle.Visual.Menu
             Frame(window, selected);
         }
 
-        // Hands navigation back to the game and takes the frame away. Called when the panel closes, when the
-        // player picks up the mouse, and on reset.
+        // Hands navigation back to the game and takes the frame away.
+        // Called when the panel closes, when the player picks up the mouse, and on reset.
         public static void Release()
         {
             if (_active && _events != null)
@@ -195,8 +190,8 @@ namespace ClosingCircle.Visual.Menu
             {
                 Gather(scope);
 
-                // An open dropdown starts on its first option. A fresh open or a new tab starts on the content
-                // rather than the close button or the rail, and a rebuilt page goes back to where it was.
+                // An open dropdown starts on its first option.
+                // A fresh open or a new tab starts on the content rather than the close button or the rail, and a rebuilt page goes back to where it was.
                 Transform start = overlayOpen ? scope : scroll != null ? scroll.content : scope;
                 if (overlayOpen || _lastIndex <= 0) next = FirstIn(start);
                 if (next == null && Candidates.Count > 0)
@@ -276,7 +271,8 @@ namespace ClosingCircle.Visual.Menu
                 return;
             }
 
-            // A text field gets the on-screen keyboard. On a console the field opens the system one itself.
+            // A text field gets the on-screen keyboard.
+            // On a console the field opens the system one itself.
             TMP_InputField field = selected.GetComponent<TMP_InputField>();
             if (field != null && PadKeyboard.Wanted)
             {
@@ -298,8 +294,7 @@ namespace ClosingCircle.Visual.Menu
         {
             Vector2 input = GameFacade.PadStick() + GameFacade.PadRightStick();
 
-            // Logged while the stick reading is still being worked out: element reads gave zero in game, so the
-            // movement and camera actions are tried first now, and this shows which of them moves.
+            // Logged while the stick reading is still being worked out: element reads gave zero in game, so the movement and camera actions are tried first now, and this shows which of them moves.
             if (Time.unscaledTime >= _nextStickLogAt)
             {
                 _nextStickLogAt = Time.unscaledTime + StickLogEvery;
@@ -380,9 +375,8 @@ namespace ClosingCircle.Visual.Menu
             return next.gameObject;
         }
 
-        // A text field still focuses itself when the pad lands on it and commits its unchanged text on leaving,
-        // since this TextMeshPro has no switch for that. The Zone tab drops an edit that equals the server's
-        // value, so passing over a field stages nothing.
+        // A text field still focuses itself when the pad lands on it and commits its unchanged text on leaving, since this TextMeshPro has no switch for that.
+        // The Zone tab drops an edit that equals the server's value, so passing over a field stages nothing.
         private static void Select(EventSystem events, GameObject target) => events.SetSelectedGameObject(target);
 
         private static Selectable Nearest(GameObject selected, Transform scope, Vector2 direction)
@@ -478,8 +472,8 @@ namespace ClosingCircle.Visual.Menu
             _frame.sizeDelta = max - min + Vector2.one * (FramePadding * 2f);
         }
 
-        // The row, when the selection is the only thing in it to select, so the box takes in the caption and the
-        // number along with the control. Otherwise the control alone, as with a field and its button side by side.
+        // The row, when the selection is the only thing in it to select, so the box takes in the caption and the number along with the control.
+        // Otherwise the control alone, as with a field and its button side by side.
         private static RectTransform Boxed(GameObject selected)
         {
             Transform parent = selected.transform.parent;

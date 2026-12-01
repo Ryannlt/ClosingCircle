@@ -2,8 +2,7 @@ using ClosingCircle.Core;
 using ClosingCircle.Domain;
 using ClosingCircle.Sync;
 
-// Draws every planned stage at once so an admin can walk the whole schedule before a round starts. Only the
-// caller sees it, because it is a setup aid rather than something to show a server full of players.
+// Only the caller sees it, because it is a setup aid rather than something to show a server full of players.
 
 namespace ClosingCircle.ConsoleCommands
 {

@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// The zone outline, as a regular polygon. A circle is just a 64-gon, so the mesh and the containment test read
-// the same two numbers and can never disagree about where the boundary is.
+// A circle is just a 64-gon, so the mesh and the containment test can never disagree about where the boundary is.
 
 namespace ClosingCircle.Domain
 {
@@ -35,8 +34,8 @@ namespace ClosingCircle.Domain
             return points;
         }
 
-        // O(1) rather than a loop over edges. On a regular polygon the binding edge is always the one whose
-        // outward normal is nearest in bearing, so one projection settles it.
+        // O(1) rather than a loop over edges.
+        // On a regular polygon the binding edge is always the one whose outward normal is nearest in bearing, so one projection settles it.
         public bool Contains(Vector2 center, float radius, Vector2 point)
         {
             Vector2 delta = point - center;
@@ -54,9 +53,7 @@ namespace ClosingCircle.Domain
             return distance * Mathf.Cos(offset * Mathf.Deg2Rad) <= radius;
         }
 
-        // The nearest point at least inset inside the boundary. Clamping to a circle instead, which is what
-        // the pusher used to do, walks somebody toward the center rather than through the face they crossed:
-        // wrong by up to a circumradius on a square, and invisible on a 64-gon.
+        // Clamping to a circle instead walks somebody toward the center rather than through the face they crossed, wrong by up to a circumradius on a square.
         public Vector2 NearestInside(Vector2 center, float radius, Vector2 point, float inset)
         {
             float shrunk = Mathf.Max(0f, radius - inset);
@@ -76,8 +73,7 @@ namespace ClosingCircle.Domain
             Vector2 a = center + CenterMath.Direction(Rotation + edge * step) * circumradius;
             Vector2 b = center + CenterMath.Direction(Rotation + (edge + 1) * step) * circumradius;
 
-            // Clamped to the segment, because past a corner the nearest point is the corner itself rather than
-            // somewhere off the end of the edge that happens to face you.
+            // Clamped to the segment, because past a corner the nearest point is the corner itself rather than somewhere off the end of the edge that happens to face you.
             Vector2 along = b - a;
             float length = Vector2.Dot(along, along);
             if (length < 1e-10f) return a;
@@ -85,7 +81,6 @@ namespace ClosingCircle.Domain
             return a + along * Mathf.Clamp01(Vector2.Dot(point - a, along) / length);
         }
 
-        // Accepts a friendly name or a raw side count.
         public static bool TryParseSides(string value, out int sides)
         {
             switch (value.Trim().ToLowerInvariant())

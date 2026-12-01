@@ -1,11 +1,7 @@
 using System.Collections.Generic;
 
-// Server side. Who may drive the circle through the panel. The rc path needs no list, because the game itself only
-// runs rc commands for logged-in admins. A mod request carries no such check, so the server keeps one.
-//
-// Filled from three places, since none of them sees everyone: the admin list when a player joins, a password
-// login when it happens, and any rc command, which also covers a login from an earlier round that this round's
-// list never saw.
+// The rc path needs no list, because the game only runs rc commands for logged-in admins, but a mod request carries no such check.
+// Filled from three places, since none of them sees everyone: the admin list on join, a password login when it happens, and any rc command, which also covers a login from an earlier round.
 
 namespace ClosingCircle.Systems
 {

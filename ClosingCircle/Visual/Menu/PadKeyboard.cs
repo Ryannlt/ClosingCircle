@@ -5,18 +5,15 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// An on-screen keyboard for the panel's text fields, for a controller on PC, where a mod has no way to call up a
-// system keyboard. A console has its own, which a text field opens by itself, so this is never built there.
-//
-// It lives on the panel's overlay layer like a dropdown, so the pad navigator moves through its keys and Circle
-// closes it without touching the field. Nothing reaches the field until Done.
+// A mod cannot call up a system keyboard on PC, and a console's own opens from the field by itself, so this is never built there.
+// It lives on the overlay layer like a dropdown, so the pad navigator moves through its keys and Circle closes it without touching the field.
+// Nothing reaches the field until Done.
 
 namespace ClosingCircle.Visual.Menu
 {
     public static class PadKeyboard
     {
-        // Digits, letters and the punctuation the panel's fields take: coordinates, stage numbers, the settings
-        // string (digits, hex and dashes) and a server password.
+        // Digits, letters and the punctuation the panel's fields take: coordinates, stage numbers, the settings string (digits, hex and dashes) and a server password.
         private static readonly string[] Rows =
         {
             "1234567890-",

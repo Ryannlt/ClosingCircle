@@ -6,8 +6,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// What each category contains. Display writes the player's own settings and sends nothing; the rest emit an rc
-// command through MenuCommands, so the panel has no authority the admin did not already have by typing.
+// Display writes the player's own settings and sends nothing.
+// The rest emit rc commands through MenuCommands, so the panel has no authority an admin lacks.
 
 namespace ClosingCircle.Visual.Menu
 {
@@ -18,8 +18,8 @@ namespace ClosingCircle.Visual.Menu
 
         private static readonly string[] Modes = { "Bisector", "Random", "Team", "Players", "Fixed" };
 
-        // Zone settings reach everyone, so they are staged here and sent only on Apply. Static so a push
-        // landing mid-edit rebuilds the tab without throwing away what the admin was in the middle of typing.
+        // Zone settings reach everyone, so they are staged here and sent only on Apply.
+        // Static so a push landing mid-edit rebuilds the tab without throwing away what the admin was in the middle of typing.
         private static readonly Dictionary<string, object> Pending = new Dictionary<string, object>();
 
         private static Button _apply;
@@ -39,8 +39,7 @@ namespace ClosingCircle.Visual.Menu
         private static Slider _bright;
         private static TextMeshProUGUI _brightValue;
 
-        // The value each Zone setting had on the server when the tab was built, so an edit that lands back on it
-        // stops counting as a change, and the caption each setting turns red.
+        // The value each Zone setting had on the server when the tab was built, so an edit that lands back on it stops counting as a change, and the caption each setting turns red.
         private static readonly Dictionary<string, object> Baseline = new Dictionary<string, object>();
         private static readonly Dictionary<string, TextMeshProUGUI> Captions = new Dictionary<string, TextMeshProUGUI>();
 
@@ -119,8 +118,8 @@ namespace ClosingCircle.Visual.Menu
             _wheel = wheelHost.AddComponent<ColorWheel>();
             _wheel.Bind(wheelHost.GetComponent<RectTransform>(), marker, markerFill);
 
-            // Only so a controller can land on the wheel. Pressing it there hands the stick to the wheel, and the
-            // mouse keeps dragging it as before.
+            // Only so a controller can land on the wheel.
+            // Pressing it there hands the stick to the wheel, and the mouse keeps dragging it as before.
             wheelHost.AddComponent<Button>().transition = Selectable.Transition.None;
 
             GameObject channels = MenuWidgets.Node("Channels", row.transform);
@@ -153,8 +152,7 @@ namespace ClosingCircle.Visual.Menu
                 MenuWidgets.Size(_channelValues[i].gameObject, 50f, 28f);
             }
 
-            // Brightness is the third axis of the wheel's pick rather than a fourth channel, but it sits with
-            // the channels so all four bars line up.
+            // Brightness is the third axis of the wheel's pick rather than a fourth channel, but it sits with the channels so all four bars line up.
             float bright = Mathf.Max(color.r, Mathf.Max(color.g, color.b)) * 100f;
             GameObject brightRow = LineRow(channels.transform);
             Caption(brightRow.transform, "Bright", ChannelCaption);
@@ -175,8 +173,7 @@ namespace ClosingCircle.Visual.Menu
             _wheel.Picked = picked => FromWheel(picked, readout);
         }
 
-        // One color is the source of truth and both controls write it, with a guard so echoing a change back
-        // into the other cannot loop.
+        // One color is the source of truth and both controls write it, with a guard so echoing a change back into the other cannot loop.
         private static void FromWheel(Color color, TextMeshProUGUI readout)
         {
             if (_syncing) return;
@@ -264,8 +261,7 @@ namespace ClosingCircle.Visual.Menu
             GameObject importRow = LineRow(parent);
             import = MenuWidgets.Field(importRow.transform, string.Empty, 440f, null);
 
-            // A controller has no clipboard to reach for, so Paste opens a keyboard instead, starting from
-            // whatever the clipboard does hold.
+            // A controller has no clipboard to reach for, so Paste opens a keyboard instead, starting from whatever the clipboard does hold.
             MenuWidgets.Press(importRow.transform, "Paste", () =>
             {
                 string copied = GUIUtility.systemCopyBuffer;
@@ -331,8 +327,8 @@ namespace ClosingCircle.Visual.Menu
             BuildConfirm(parent);
         }
 
-        // Nothing above reaches the server until this does. A slider drag would otherwise send a command per
-        // frame, and every one of these settings is seen by everybody on the server.
+        // Nothing above reaches the server until this does.
+        // A slider drag would otherwise send a command per frame, and every one of these settings is seen by everybody on the server.
         private static void BuildConfirm(Transform parent)
         {
             GameObject row = LineRow(parent);
@@ -350,8 +346,7 @@ namespace ClosingCircle.Visual.Menu
         {
             if (Pending.Count == 0) return;
 
-            // One command for the whole batch, so the server answers once and the strip below shows exactly
-            // what went out rather than only the last of several lines.
+            // One command for the whole batch, so the server answers once and the strip below shows exactly what went out rather than only the last of several lines.
             var pairs = new List<KeyValuePair<string, string>>();
 
             foreach (KeyValuePair<string, object> change in Pending)
@@ -371,8 +366,7 @@ namespace ClosingCircle.Visual.Menu
             ZonePanel.Refresh();
         }
 
-        // Back on the server's own value, a setting is no longer a change, however it got there: put back by
-        // hand, or a field the controller only passed over.
+        // Back on the server's own value, a setting is no longer a change, however it got there: put back by hand, or a field the controller only passed over.
         private static void Stage(string key, object value)
         {
             object baseline;
@@ -475,8 +469,7 @@ namespace ClosingCircle.Visual.Menu
             TMP_InputField to = MenuWidgets.Field(builder.transform, "480", 120f, null);
             TMP_InputField radius = MenuWidgets.Field(builder.transform, "100", 120f, null);
 
-            // Declared before the dropdown so its callback can close over them, then created after it so they
-            // sit to its right in the row.
+            // Declared before the dropdown so its callback can close over them, then created after it so they sit to its right in the row.
             TMP_InputField x = null;
             TMP_InputField z = null;
 
@@ -485,8 +478,8 @@ namespace ClosingCircle.Visual.Menu
             {
                 mode = value;
 
-                // Only a fixed center takes coordinates. Every other mode picks its own, and a written center
-                // replaces the mode rather than sitting beside it.
+                // Only a fixed center takes coordinates.
+                // Every other mode picks its own, and a written center replaces the mode rather than sitting beside it.
                 bool written = Mode(value) == CenterMode.Fixed;
                 if (x != null) x.gameObject.SetActive(written);
                 if (z != null) z.gameObject.SetActive(written);
@@ -523,8 +516,7 @@ namespace ClosingCircle.Visual.Menu
                     return;
                 }
 
-                // The server's own validator, run here first, so an illegal stage is refused before it is sent
-                // rather than warned about after.
+                // The server's own validator, run here first, so an illegal stage is refused before it is sent rather than warned about after.
                 string refusal = Refuse(f, t, r, Mode(mode), new Vector2(cx, cz));
                 if (refusal != null)
                 {
@@ -546,8 +538,8 @@ namespace ClosingCircle.Visual.Menu
 
             clear = MenuWidgets.Press(actions.transform, "Clear all", () =>
             {
-                // Two presses, because this throws away the whole plan and there is no undo. A press is
-                // otherwise a decision in itself, which is why nothing else here asks twice.
+                // Two presses, because this throws away the whole plan and there is no undo.
+                // A press is otherwise a decision in itself, which is why nothing else here asks twice.
                 if (!armed)
                 {
                     armed = true;
@@ -572,12 +564,9 @@ namespace ClosingCircle.Visual.Menu
             }
         }
 
-        // Builds the plan the stage would produce and asks the real validator about it, so the panel and the
-        // server can never disagree on what is legal.
-        //
-        // The trial stage has to carry the mode actually being added. Hard-coding Bisector here made the panel
-        // validate a stage nobody was adding, so picking any other mode with no Bisector line configured was
-        // refused with a bisector error.
+        // Builds the plan the stage would produce and asks the real validator about it, so the panel and the server can never disagree on what is legal.
+        // The trial stage has to carry the mode actually being added.
+        // Hard-coding Bisector here made the panel validate a stage nobody was adding, so picking any other mode with no Bisector line configured was refused with a bisector error.
         private static string Refuse(float from, float to, float radius, CenterMode mode, Vector2 center)
         {
             ZonePlan plan = ZoneService.Plan;
@@ -796,8 +785,7 @@ namespace ClosingCircle.Visual.Menu
             MenuWidgets.Size(rule, 0f, 1f);
         }
 
-        // The height matters: a LayoutElement beats what the children want, so a row holding something taller
-        // than it says is centered in its own band and spills over its neighbors in both directions.
+        // The height matters: a LayoutElement beats what the children want, so a row holding something taller than it says is centered in its own band and spills over its neighbors in both directions.
         private static GameObject LineRow(Transform parent, float height = 38f)
         {
             GameObject row = MenuWidgets.Node("Row", parent);
@@ -843,8 +831,8 @@ namespace ClosingCircle.Visual.Menu
             return bar;
         }
 
-        // Bounds come from SettingRanges, which is also what the server validates against, so the slider
-        // cannot offer a value that would be refused. Shown units and wire units differ for Spread and Fade.
+        // Bounds come from SettingRanges, which is also what the server validates against, so the slider cannot offer a value that would be refused.
+        // Shown units and wire units differ for Spread and Fade.
         private static void Admin(Transform parent, string title, float wire, string key)
         {
             SettingRange range = SettingRanges.Get(key);

@@ -1,8 +1,6 @@
 using ClosingCircle.Systems;
 using UnityEngine;
 
-// StartCenter:x,z, or StartCenter:CustomSpawns to start on the center of the spawn layout the map publishes.
-
 namespace ClosingCircle.ConfigVariables
 {
     public class SetStartCenter : IConfigVariable

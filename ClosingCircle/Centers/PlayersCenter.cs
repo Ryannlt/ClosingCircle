@@ -3,17 +3,9 @@ using ClosingCircle.Systems;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Closes on everyone alive at once, counted as individuals, with no regard for which side they are on.
-//
-// The difference from Team is deliberate rather than a simplification. Team takes each side's center of mass
-// and meets in the middle, so twenty against five gets the same answer as five against five. This one averages
-// the bodies, so the side with more players on the field pulls the zone towards its own ground. That is the
-// point of the mode: it follows where the fighting actually is, which is what you want for a free-for-all or
-// a last-man-standing round where sides are not the thing being balanced.
-//
-// Live, like Team, so it cannot be rolled in advance: the resolver stops its walk here and the preview shows
-// nothing beyond this stage. Nesting and the bisector budget are applied by the resolver to whatever this
-// returns, so the stage is still reachable from the previous circle.
+// This averages the bodies rather than the sides, so the side with more players on the field pulls the zone toward its ground.
+// That is the point of the mode: it follows the fighting, for a free-for-all or a last-man-standing round.
+// Live like Team, so the resolver stops its walk here and the preview shows nothing beyond this stage.
 
 namespace ClosingCircle.Centers
 {

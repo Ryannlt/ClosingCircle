@@ -2,9 +2,7 @@ using ClosingCircle.Core;
 using ClosingCircle.Sync;
 using ClosingCircle.Visual.Menu;
 
-// Client side. The panel's line to the server: every command goes as a mod request and the server's answer comes
-// back in the reply, so nothing about driving the circle lands in anybody's chat. The commands themselves are the
-// same lines an admin could type, minus the rc in front.
+// Every command goes as a mod request and the answer comes back in the reply, so nothing about driving the circle lands in anybody's chat.
 
 namespace ClosingCircle.Systems
 {

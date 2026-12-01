@@ -22,7 +22,6 @@ warning and stays inactive.
 - [The settings panel](#the-settings-panel)
 - [The HUD](#the-hud)
 - [Example configs](#example-configs)
-- [Changes](#changes)
 
 ## Config variables
 
@@ -349,17 +348,3 @@ mod_variable_local ClosingCircle:AddStage:540,450,150,Bisector
 mod_variable_local ClosingCircle:AddStage:390,300,90,Bisector
 mod_variable_local ClosingCircle:AddStage:240,150,45,Bisector
 ```
-
-## Changes
-
-### 1.1.0
-
-- `StartCenter` and `Bisector` take `CustomSpawns`, so the circle can follow a map whose spawns move every round.
-  See [Following Custom Spawns](#following-custom-spawns).
-- Centre is spelled Center everywhere. **`StartCentre` is now `StartCenter`.** Update your configs: the old name
-  logs `Unknown setting 'StartCentre'` and is ignored.
-- The server no longer logs a refused `set shouldUnlockMouse` command at the start of every round.
-
-### 1.0.0
-
-- First release.

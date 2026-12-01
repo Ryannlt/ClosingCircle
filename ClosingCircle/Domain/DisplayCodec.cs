@@ -1,11 +1,8 @@
 using System.Globalization;
 using UnityEngine;
 
-// The portable form of a player's display settings, so a look can move to another PC or to a friend.
-//
-// Versioned like the zone's own wire format, so a string from a later build is refused outright rather than
-// half read. Values are clamped on the way in as well as on the way out: a hand-edited string must not be able
-// to smuggle the zone past the visibility floor.
+// Versioned, so a string from a later build is refused outright rather than half read.
+// Values are clamped on the way in too, so a hand-edited string cannot smuggle the zone past the visibility floor.
 
 namespace ClosingCircle.Domain
 {
@@ -25,8 +22,7 @@ namespace ClosingCircle.Domain
     {
         public const string Version = "CC1";
 
-        // A zone nobody can see is a zone nobody can avoid, so the floor is part of the format rather than
-        // something only the slider enforces.
+        // A zone nobody can see is a zone nobody can avoid, so the floor is part of the format rather than something only the slider enforces.
         public const float MinOpacityPercent = 8f;
         public const float MinHeight = 5f;
         public const float MaxHeight = 120f;

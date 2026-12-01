@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Turns a plan and a round clock into a zone. Pure and absolute: the answer depends only on the time passed in,
-// never on the previous frame, so the server and every client agree without exchanging anything.
+// Turns a plan and a round clock into a zone.
+// Pure and absolute: the answer depends only on the time passed in, never on the previous frame, so the server and every client agree without exchanging anything.
 
 namespace ClosingCircle.Domain
 {
@@ -19,7 +19,8 @@ namespace ClosingCircle.Domain
                 // Still ahead of this stage, so nothing after it can have started either.
                 if (timeRemaining >= stage.FromTime) return current;
 
-                // Past it. Carry its end state forward, which also holds the zone still across any gap.
+                // Past it.
+                // Carry its end state forward, which also holds the zone still across any gap.
                 if (timeRemaining <= stage.ToTime)
                 {
                     current = target;
@@ -39,8 +40,8 @@ namespace ClosingCircle.Domain
             return current;
         }
 
-        // Which stage is mid-close right now, or -1 between and outside them. The announcer watches this rather
-        // than comparing radii, so a stage that closes by only a meter still announces.
+        // Which stage is mid-close right now, or -1 between and outside them.
+        // The announcer watches this rather than comparing radii, so a stage that closes by only a meter still announces.
         public static int ActiveStageIndex(ZonePlan plan, float timeRemaining)
         {
             for (int i = 0; i < plan.Count; i++)

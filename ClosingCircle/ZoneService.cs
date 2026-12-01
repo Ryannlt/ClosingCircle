@@ -2,8 +2,8 @@ using ClosingCircle.Domain;
 using System.Text;
 using UnityEngine;
 
-// Everything mutable lives here and nothing else changes it. Config variables are one adapter onto this, the
-// console commands are another, and an admin panel is a third that only has to emit rc strings.
+// Nothing outside this class changes zone state.
+// Config, rc and the panel are adapters that only call into it.
 
 namespace ClosingCircle
 {
@@ -18,8 +18,8 @@ namespace ClosingCircle
 
         public static int Damage = DefaultDamage;
         public static float RepeatSeconds;
-        // When set, a client's own look settings are ignored and everyone sees the server's circle. Admins
-        // are exempt, since they need to be able to see the zone the way a player reporting a problem does.
+        // When set, a client's own look settings are ignored and everyone sees the server's circle.
+        // Admins are exempt, since they need to be able to see the zone the way a player reporting a problem does.
         public static bool ForceDisplay { get; set; }
 
         public static bool Solid;
@@ -32,40 +32,40 @@ namespace ClosingCircle
         public static float Height = 40f;
         public static float Fade = 0.6f;
 
-        // 0 is a flat wall. Above that the wall refracts what is behind it, which a client may turn down.
+        // 0 is a flat wall.
+        // Above that the wall refracts what is behind it, which a client may turn down.
         public static float Blur;
 
-        // The fair line, as a point and a heading in degrees clockwise from north. Written in the config, or read
-        // from the map's spawn layout when the map randomizes its spawns (BisectorFromSpawns below).
+        // The fair line, as a point and a heading in degrees clockwise from north.
+        // Written in the config, or read from the map's spawn layout when the map randomizes its spawns (BisectorFromSpawns below).
         public static bool HasBisector;
         public static Vector2 BisectorPoint;
         public static float BisectorHeading;
 
-        // Set by the CustomSpawns argument: the start center and the fair line are taken from the map's spawn
-        // layout at every round start, over the numbers above. See SpawnLayout.
+        // Set by the CustomSpawns argument: the start center and the fair line are taken from the map's spawn layout at every round start, over the numbers above.
+        // See SpawnLayout.
         public static bool StartFromSpawns;
         public static bool BisectorFromSpawns;
 
-        // How much of the legal range a randomized center may use. 0 is the same place every round, 1 is all
-        // of it.
+        // How much of the legal range a randomized center may use. 0 is the same place every round, 1 is all of it.
         public static float Spread = 1f;
 
-        // Color and opacity are configured apart and only meet here.
         public static Color Tinted => new Color(Color.r, Color.g, Color.b, Opacity);
 
         // Bumped whenever something the visual is built from changes, so it can rebuild only when it must.
         public static int LookVersion { get; private set; }
         public static int ShapeVersion { get; private set; }
 
-        // Bumped by any mutation at all. The broadcaster watches this to know when clients are out of date.
+        // Bumped by any mutation at all.
+        // The broadcaster watches this to know when clients are out of date.
         public static int Revision { get; private set; }
 
-        // The longest round clock seen this round, which is the only way a mod learns the round length. Zero
-        // until the first tick, so anything reading it has to cope with not knowing yet.
+        // The longest round clock seen this round, which is the only way a mod learns the round length.
+        // Zero until the first tick, so anything reading it has to cope with not knowing yet.
         public static float RoundSeconds { get; private set; }
 
-        // The clock as it stands. Everything driven per frame is handed the value directly; this is for the
-        // few things that run outside that flow, like a command deciding what 'now' means.
+        // The clock as it stands.
+        // Everything driven per frame is handed the value directly; this is for the few things that run outside that flow, like a command deciding what 'now' means.
         public static float TimeRemaining { get; private set; }
 
         public static void NoteRoundClock(float timeRemaining)
@@ -81,22 +81,20 @@ namespace ClosingCircle
             TimeRemaining = 0f;
         }
 
-        // Bumped only when the stage list itself changes shape. The resolver watches this rather than the
-        // revision, so editing something like opacity never re-rolls a circle that has already been decided.
+        // Bumped only when the stage list itself changes shape.
+        // The resolver watches this rather than the revision, so editing something like opacity never re-rolls a circle that has already been decided.
         public static int PlanVersion { get; private set; }
 
-        // These bump only what the visual watches. The revision is the adapter's job, so one command or one
-        // config batch counts as one change rather than two.
+        // These bump only what the visual watches.
+        // The revision is the adapter's job, so one command or one config batch counts as one change rather than two.
         public static void MarkLookChanged() => LookVersion++;
 
         public static void MarkShapeChanged() => ShapeVersion++;
 
-        // Adapters call this once they have finished mutating, rather than every setter bumping it, so a whole
-        // config batch counts as one revision instead of fifteen.
+        // Adapters call this once they have finished mutating, rather than every setter bumping it, so a whole config batch counts as one revision instead of fifteen.
         public static void MarkChanged() => Revision++;
 
-        // A config batch arrives whole and re-arrives on every map change, so the stage list is rebuilt from
-        // scratch each time rather than accumulating duplicates.
+        // A config batch arrives whole and re-arrives on every map change, so the stage list is rebuilt from scratch each time rather than accumulating duplicates.
         public static void ClearStaged()
         {
             Plan.Clear();

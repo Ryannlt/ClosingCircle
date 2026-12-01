@@ -1,8 +1,8 @@
 using System.Globalization;
 using UnityEngine;
 
-// Every number in a config line is read through here. Invariant culture is not optional: a server whose locale
-// uses a comma decimal separator would otherwise silently reject or mis-read every float.
+// Every number in a config line is read through here.
+// Invariant culture is not optional: a server whose locale uses a comma decimal separator would otherwise silently reject or mis-read every float.
 
 namespace ClosingCircle.ConfigVariables
 {

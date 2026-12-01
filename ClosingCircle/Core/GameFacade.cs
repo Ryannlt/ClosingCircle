@@ -4,9 +4,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// The only route out to the game. Everything the mod does to the world goes through a console command here, and
-// everything one side tells the other goes through the networking handle, so this file and
-// ClosingCircleHoldfastMod are the only two that name a Holdfast type.
+// Everything the mod does to the world goes through a console command here and everything one side tells the other goes through the networking handle, so this file and ClosingCircleHoldfastMod are the only two that name a Holdfast type.
 
 namespace ClosingCircle.Core
 {
@@ -14,8 +12,7 @@ namespace ClosingCircle.Core
     {
         public const string PlanKey = "plan";
 
-        // Long enough to cover a round trip on a bad connection, short enough that the panel does not feel broken
-        // while it waits.
+        // Long enough to cover a round trip on a bad connection, short enough that the panel does not feel broken while it waits.
         private const float RequestTimeout = 5f;
 
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -27,9 +24,8 @@ namespace ClosingCircle.Core
         // Set while a panel request is being answered, so command replies go back in the response rather than chat.
         private static StringBuilder _capture;
 
-        // The pad chords tried for opening the panel, a held modifier plus a pressed control, in order of
-        // preference. The first the game leaves free is used, its bare control included, because a game action on
-        // the bare control would still fire alongside the chord.
+        // The pad chords tried for opening the panel, a held modifier plus a pressed control, in order of preference.
+        // The first the game leaves free is used, its bare control included, because a game action on the bare control would still fire alongside the chord.
         private static readonly GamepadBinding[] PanelChords =
         {
             GamepadBinding.For(GamepadElement.Center1, GamepadModifier.LeftShoulder1),
@@ -39,8 +35,7 @@ namespace ClosingCircle.Core
             GamepadBinding.For(GamepadElement.DPadDown, GamepadModifier.LeftShoulder1 | GamepadModifier.RightShoulder1)
         };
 
-        // The panel holds the game's UI-focus flag while it is open, and a closed panel can be wanted over the
-        // escape menu or a death screen, so only typing in chat or the console keeps the key from reading.
+        // The panel holds the game's UI-focus flag while it is open, and a closed panel can be wanted over the escape menu or a death screen, so only typing in chat or the console keeps the key from reading.
         private const InputStateFlags PanelGates =
             InputStateFlags.IncludeWhileMenuOpen | InputStateFlags.IncludeWhileCursorUnlocked |
             InputStateFlags.IncludeWhileDead | InputStateFlags.IncludeWhileSpectating |
@@ -54,8 +49,8 @@ namespace ClosingCircle.Core
 
         public static bool Ready => _gameMethods != null;
 
-        // From the sign-in platform the game reports. Unity's own Application.isConsolePlatform is stripped from
-        // the game, and calling it threw while the panel was being built, leaving the window empty.
+        // From the sign-in platform the game reports.
+        // Unity's own Application.isConsolePlatform is stripped from the game, and calling it threw while the panel was being built, leaving the window empty.
         public static bool OnConsole { get; private set; }
 
         public static void NotePlatform(PlayerPlatform platform) =>
@@ -94,8 +89,8 @@ namespace ClosingCircle.Core
                 return;
             }
 
-            // A refused command is always worth a warning. Logging failures at DEBUG once hid a broadcast that
-            // was failing every time it fired, and nothing said so unless debug logging happened to be on.
+            // A refused command is always worth a warning.
+            // Logging failures at DEBUG once hid a broadcast that was failing every time it fired, and nothing said so unless debug logging happened to be on.
             if (!success)
             {
                 Logger.Log($"Command refused: '{command}' -> {output}", LogLevel.WARNING);
@@ -107,27 +102,24 @@ namespace ClosingCircle.Core
             Logger.Log($"Executed '{command}' -> output='{output}'", LogLevel.DEBUG);
         }
 
-        // The reason is passed as None on purpose: SendPMWithActionReason skips the private message for exactly
-        // that value, and the wall is explanation enough. An empty reason would suppress it too but would leave
-        // the admin action log reading 'Slap Reason: ' with nothing after it.
+        // The reason is passed as None on purpose: SendPMWithActionReason skips the private message for exactly that value, and the wall is explanation enough.
+        // An empty reason would suppress it too but would leave the admin action log reading 'Slap Reason: ' with nothing after it.
         public static void Slap(int playerId, int damage) =>
             Execute($"serverAdmin slap {playerId} {damage} None", logResult: false);
 
-        // Silent for a plain id with coordinates: the chat notice in the teleport command only fires for the
-        // "teleport me to them" forms.
+        // Silent for a plain id with coordinates: the chat notice in the teleport command only fires for the "teleport me to them" forms.
         public static void Teleport(int playerId, Vector3 position) =>
             Execute($"teleport {playerId} {N(position.x)},{N(position.y)},{N(position.z)}", logResult: false);
 
-        // A velocity rather than a position, so the game moves the player itself and its own collisions keep them
-        // out of walls. Knockdown is a word the command takes when wanted, not a true or false, so it is left off:
-        // this is a nudge back inside, not a hit.
+        // A velocity rather than a position, so the game moves the player itself and its own collisions keep them out of walls.
+        // Knockdown is a word the command takes when wanted, not a true or false, so it is left off: this is a nudge back inside, not a hit.
         public static void Push(int playerId, Vector3 velocity, float seconds) =>
             Execute($"push {playerId} {N(velocity.x)},{N(velocity.y)},{N(velocity.z)} {N(seconds)}",
                     logResult: false);
 
-        // Command feedback. A panel request gets it back in the response. A typed command gets it as a visible
-        // private message, because the game console shows the admin an error for every command it does not
-        // recognize, so this is the only place they learn it actually worked.
+        // Command feedback.
+        // A panel request gets it back in the response.
+        // A typed command gets it as a visible private message, because the game console shows the admin an error for every command it does not recognize, so this is the only place they learn it actually worked.
         public static void Reply(int playerId, string message)
         {
             if (_capture != null)
@@ -155,12 +147,13 @@ namespace ClosingCircle.Core
             return captured;
         }
 
-        // Top-level command, not a serverAdmin subcommand. Commands run with an admin id of -1, which the game
-        // reads as a game message rather than an admin speaking.
+        // Top-level command, not a serverAdmin subcommand.
+        // Commands run with an admin id of -1, which the game reads as a game message rather than an admin speaking.
         public static void Broadcast(string message) =>
             Execute($"broadcast {message}", logResult: false);
 
-        // Server side. The store hands this to every client, including anyone who connects later.
+        // Server side.
+        // The store hands this to every client, including anyone who connects later.
         public static bool PublishPlan(string payload)
         {
             if (_networking == null) return false;
@@ -203,20 +196,21 @@ namespace ClosingCircle.Core
             Logger.Log($"Could not answer request {requestId}.", LogLevel.WARNING);
         }
 
-        // Client side. Null on a server, which is handed server queries instead.
+        // Client side.
+        // Null on a server, which is handed server queries instead.
         public static bool TryGetLocalPlayerId(out int playerId)
         {
             playerId = -1;
             return _clientQueries != null && _clientQueries.TryGetLocalPlayerId(out playerId);
         }
 
-        // Client side. Whichever device the player last touched, which decides both the hint and how the panel is
-        // driven.
+        // Client side.
+        // Whichever device the player last touched, which decides both the hint and how the panel is driven.
         public static bool UsingGamepad =>
             _clientQueries != null && _clientQueries.ActiveInputDevice == InputDeviceKind.Gamepad;
 
-        // F3 on a keyboard, the chosen chord on a pad, read through the game so remaps and the active device are
-        // already accounted for. Without client queries it falls back to the key alone.
+        // F3 on a keyboard, the chosen chord on a pad, read through the game so remaps and the active device are already accounted for.
+        // Without client queries it falls back to the key alone.
         public static bool PanelKeyPressed()
         {
             if (_clientQueries == null) return Input.GetKeyDown(KeyCode.F3);
@@ -226,8 +220,7 @@ namespace ClosingCircle.Core
                    state.PressedThisFrame;
         }
 
-        // The key as the player's own device prints it: "F3", or "L1 + Share" on a DualSense and "LB + View" on
-        // an Xbox pad.
+        // The key as the player's own device prints it: "F3", or "L1 + Share" on a DualSense and "LB + View" on an Xbox pad.
         public static string PanelKeyLabel()
         {
             if (_clientQueries == null) return "F3";
@@ -264,9 +257,8 @@ namespace ClosingCircle.Core
             Stick(ModInputAction.RotateCameraHorizontal, ModInputAction.RotateCameraVertical,
                   GamepadElement.RightStickX, GamepadElement.RightStickY);
 
-        // The game's own movement and camera actions first, which on a pad are the two sticks and follow the
-        // player's remaps. Reading the stick elements directly gave zero on every read in game, a DualSense moved
-        // or not, so those stay only as the fallback.
+        // The game's own movement and camera actions first, which on a pad are the two sticks and follow the player's remaps.
+        // Reading the stick elements directly gave zero on every read in game, a DualSense moved or not, so those stay only as the fallback.
         private static Vector2 Stick(ModInputAction x, ModInputAction y, GamepadElement xElement,
                                      GamepadElement yElement)
         {
@@ -284,8 +276,8 @@ namespace ClosingCircle.Core
             return Mathf.Clamp(state.AxisValue, -1f, 1f);
         }
 
-        // Each half read on its own and subtracted. A whole-axis read came back unsigned in game, which left the
-        // color wheel only ever turning clockwise and pinned to its rim.
+        // Each half read on its own and subtracted.
+        // A whole-axis read came back unsigned in game, which left the color wheel only ever turning clockwise and pinned to its rim.
         private static float Axis(GamepadElement element) =>
             Half(element, AxisDirection.Positive) - Half(element, AxisDirection.Negative);
 
@@ -298,8 +290,7 @@ namespace ClosingCircle.Core
             return value > 0.01f ? Mathf.Clamp01(value) : 1f;
         }
 
-        // Every way of reading the left stick's x axis side by side, for the log, since none of them steered the
-        // color wheel in game.
+        // Every way of reading the left stick's x axis side by side, for the log, since none of them steered the color wheel in game.
         public static string DescribeSticks()
         {
             var text = new StringBuilder();
@@ -348,8 +339,7 @@ namespace ClosingCircle.Core
             }
         }
 
-        // Asked once per load, against the player's live binds, so a remap or another platform's defaults pick a
-        // different chord rather than fight the game for one.
+        // Asked once per load, against the player's live binds, so a remap or another platform's defaults pick a different chord rather than fight the game for one.
         private static void ChoosePanelKeys()
         {
             _panelKeysChosen = true;
@@ -385,8 +375,7 @@ namespace ClosingCircle.Core
             return text.ToString();
         }
 
-        // Invalid bytes decode to replacement characters rather than throwing, which suits input that has to be
-        // treated as hostile anyway.
+        // Invalid bytes decode to replacement characters rather than throwing, which suits input that has to be treated as hostile anyway.
         public static string Text(byte[] data) => data == null ? null : Encoding.UTF8.GetString(data);
 
         private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text ?? string.Empty);

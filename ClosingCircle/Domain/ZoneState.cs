@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A flat snapshot of everything a client needs to draw the zone. Kept separate from ZoneService so the wire
-// format has no dependency on mutable global state, which is also what lets the codec be tested outside Unity.
+// Kept apart from ZoneService so the wire format has no dependency on mutable global state and the codec can be tested outside Unity.
 
 namespace ClosingCircle.Domain
 {
@@ -12,7 +11,6 @@ namespace ClosingCircle.Domain
         public bool Solid;
         public bool Hud;
 
-        // The server insisting its own look is what everyone sees.
         public bool ForceDisplay;
 
         public int Sides;
@@ -32,8 +30,7 @@ namespace ClosingCircle.Domain
         public float Fade;
         public float Blur;
 
-        // Server-only settings the admin panel shows. Carried so the panel reads what the server holds rather than
-        // this client's own config, and flagged so a plan from a build without them leaves the client's alone.
+        // Carried so the panel shows what the server holds, and flagged so a plan from a build without them leaves the client's alone.
         public bool HasSettings;
         public bool Announce;
         public int Damage;

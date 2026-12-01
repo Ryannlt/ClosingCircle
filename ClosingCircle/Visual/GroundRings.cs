@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Draws ground rings through materials of its own, so two sets can fade on their own clocks.
-// Sprites/Default is one of Unity's always-included shaders, blends by vertex alpha and draws both faces, so no shader of ours is needed.
+// Its own materials, so two sets can fade on their own clocks.
+// Sprites/Default is always included, blends by vertex alpha and draws both faces, so no shader of ours is needed.
 
 namespace ClosingCircle.Visual
 {

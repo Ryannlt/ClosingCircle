@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// Reads mod_variable lines. The whole batch arrives together and arrives again on every map change, so the
-// staged plan is cleared first and rebuilt, which is what stops a rotation config accumulating duplicate stages.
+// The whole batch arrives again on every map change, so the staged plan is cleared and rebuilt rather than accumulating duplicate stages.
 
 namespace ClosingCircle.ConfigVariables
 {
@@ -41,10 +40,8 @@ namespace ClosingCircle.ConfigVariables
 
         private static void Register(IConfigVariable variable) => Variables[variable.CommandName] = variable;
 
-        // The single entry point for setting one tunable, shared by the config file and the rc 'set' command,
-        // so there is exactly one validator per key.
-        // Validation on its own, so a batch can be checked in full before any of it is applied. Half a batch
-        // is worse than none, because the admin cannot tell which half landed.
+        // Validation on its own, so a batch is checked in full before any of it is applied.
+        // Half a batch is worse than none, because the admin cannot tell which half landed.
         public static bool TryValidate(string key, string data, out string error)
         {
             error = null;

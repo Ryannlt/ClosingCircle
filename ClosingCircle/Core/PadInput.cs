@@ -1,5 +1,4 @@
-// The pad controls the panel reads, named for what they do in it. GameFacade maps them onto the game's gamepad
-// elements, so nothing outside it needs the game's input types.
+// GameFacade maps these onto the game's gamepad elements, so nothing outside it needs the game's input types.
 
 namespace ClosingCircle.Core
 {

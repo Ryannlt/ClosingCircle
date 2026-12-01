@@ -1,18 +1,14 @@
 using System;
 
-// How the arguments to 'set' are read. Pure, and separate from the command, so the one case that makes this
-// awkward can be pinned by a test rather than reasoned about once and hoped for.
-//
-// That case: a value like 0,0,90 arrives as a single argument, but somebody typing '0, 0, 90' splits it into
-// three, and the single-key form has always rejoined them. Multiple key/value pairs cannot use that rejoin, so
-// the two forms have to be told apart without either stealing the other's input.
+// A value like 0,0,90 typed as '0, 0, 90' splits into three arguments, and the single-key form rejoins them.
+// Multiple pairs cannot use that rejoin, so the two forms are told apart here, where a test pins them.
 
 namespace ClosingCircle.Domain
 {
     public static class SetArgs
     {
-        // Only pairs when it cannot be anything else: an even count, more than one pair, and a known key in
-        // every key position. A split value fails the key test at position 2 and falls through to the rejoin.
+        // Only pairs when it cannot be anything else: an even count, more than one pair, and a known key in every key position.
+        // A split value fails the key test at position 2 and falls through to the rejoin.
         public static bool LooksLikePairs(string[] args, Func<string, bool> isKey)
         {
             if (args == null || isKey == null) return false;

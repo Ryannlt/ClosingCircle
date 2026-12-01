@@ -3,9 +3,6 @@ using ClosingCircle.Domain;
 using ClosingCircle.Systems;
 using UnityEngine;
 
-// Where the closing circle is heading, painted on the ground once it starts moving, for admins and casters who turned it on.
-// It fades in from the moment the close begins and stays until the circle arrives.
-
 namespace ClosingCircle.Visual
 {
     public static class NextRing

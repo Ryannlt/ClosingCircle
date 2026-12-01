@@ -1,5 +1,4 @@
 using ClosingCircle.Domain;
-// How far the wall rises above the highest ground beneath it.
 
 namespace ClosingCircle.ConfigVariables
 {

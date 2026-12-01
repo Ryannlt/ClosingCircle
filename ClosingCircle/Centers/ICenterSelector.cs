@@ -12,9 +12,8 @@ namespace ClosingCircle.Centers
         public float Radius;
         public Vector2 Configured;
 
-        // How far from the fair line this stage may end up, and the line itself. A selector that respects this
-        // never meets the resolver's hard clamp, which is what keeps the distribution smooth instead of piling
-        // every over-long roll onto the boundary.
+        // How far from the fair line this stage may end up, and the line itself.
+        // A selector that respects this never meets the resolver's hard clamp, which is what keeps the distribution smooth instead of piling every over-long roll onto the boundary.
         public float Budget;
         public Vector2 LinePoint;
         public Vector2 LineDirection;
@@ -24,8 +23,8 @@ namespace ClosingCircle.Centers
     {
         CenterMode Mode { get; }
 
-        // True when the center needs nothing but the previous circle and the dice, so it can be rolled ahead of
-        // time and shown. A mode reading live world state cannot, and stops the walk where it sits.
+        // True when the center needs nothing but the previous circle and the dice, so it can be rolled ahead of time and shown.
+        // A mode reading live world state cannot, and stops the walk where it sits.
         bool CanResolveEarly { get; }
         Vector2 Resolve(CenterContext context);
     }

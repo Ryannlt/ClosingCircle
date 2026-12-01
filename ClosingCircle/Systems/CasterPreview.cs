@@ -1,8 +1,7 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// An admin's own preview settings, kept on their PC so a caster sets them once.
-// The mod reloads every round and takes its statics with it, so they are read back from the prefs at every load.
+// Kept on the admin's PC, and read back at every load because the mod reloads every round.
 
 namespace ClosingCircle.Systems
 {

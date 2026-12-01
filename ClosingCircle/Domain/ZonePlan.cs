@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The whole schedule: where the zone starts, and every step it takes. Stages are held in descending FromTime
-// order because the round clock counts down.
+// Stages are held in descending FromTime order because the round clock counts down.
 
 namespace ClosingCircle.Domain
 {
@@ -10,8 +9,7 @@ namespace ClosingCircle.Domain
     {
         private readonly List<Stage> _stages = new List<Stage>();
 
-        // 0,0 is the middle of every stock Holdfast map, so it is the only default that is right by
-        // accident rather than wrong by inheritance.
+        // 0,0 is the middle of every stock Holdfast map, so it is the only default that is right by accident rather than wrong by inheritance.
         public float StartRadius = 200f;
         public Vector2 StartCenter = Vector2.zero;
 
@@ -68,9 +66,7 @@ namespace ClosingCircle.Domain
             _stages[index] = stage;
         }
 
-        // The radius the zone settles at once every stage has run, which is what the last stage leaves behind.
-        // Moves a stage and everything after it by the same amount. Uniform, so the descending sort by
-        // FromTime still holds and the gaps between stages are unchanged.
+        // Uniform, so the descending sort by FromTime still holds and the gaps between stages are unchanged.
         public void ShiftFrom(int index, float delta)
         {
             if (index < 0) return;

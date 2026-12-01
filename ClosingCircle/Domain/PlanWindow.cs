@@ -1,5 +1,5 @@
-// Which stages are worth showing. Stages resolve in order and pass in order, so the answer is always one
-// contiguous run: from the first that has not finished, to the last whose center has actually been decided.
+// Which stages are worth showing.
+// Stages resolve in order and pass in order, so the answer is always one contiguous run: from the first that has not finished, to the last whose center has actually been decided.
 
 namespace ClosingCircle.Domain
 {
@@ -16,7 +16,8 @@ namespace ClosingCircle.Domain
             {
                 Stage stage = plan.Stages[i];
 
-                // Finished. Nothing is learned from drawing where the zone has already been.
+                // Finished.
+                // Nothing is learned from drawing where the zone has already been.
                 if (timeRemaining <= stage.ToTime)
                 {
                     from = i + 1;

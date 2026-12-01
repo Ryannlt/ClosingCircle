@@ -3,9 +3,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// Every string the panel can send. Pure, so "the Add Stage button sends the right command" is a test rather
-// than something only a live round can answer, and the panel itself never assembles a command by hand.
-//
+// Pure, so what each button sends is a test rather than something only a live round can answer.
 // The panel gains no authority from this: each of these is a line an admin could already type.
 
 namespace ClosingCircle.Domain
@@ -22,8 +20,7 @@ namespace ClosingCircle.Domain
 
         public static string Set(string key, float value) => Set(key, N(value));
 
-        // Several settings in one command, which is what the panel's Apply sends: one line on the wire and
-        // one answer back, rather than one of each per changed setting.
+        // Several settings in one command, which is what the panel's Apply sends: one line on the wire and one answer back, rather than one of each per changed setting.
         public static string Set(IEnumerable<KeyValuePair<string, string>> pairs)
         {
             var text = new StringBuilder(Prefix).Append(" set");
@@ -55,8 +52,7 @@ namespace ClosingCircle.Domain
         public static string AddStage(float from, float to, float radius, CenterMode mode) =>
             $"{Prefix} stage add {N(from)} {N(to)} {N(radius)} {mode}";
 
-        // A written center replaces the mode rather than sitting beside it, so these two overloads are the
-        // whole vocabulary.
+        // A written center replaces the mode rather than sitting beside it, so these two overloads are the whole vocabulary.
         public static string AddStage(float from, float to, float radius, Vector2 center) =>
             $"{Prefix} stage add {N(from)} {N(to)} {N(radius)} {N(center.x)} {N(center.y)}";
 
@@ -75,15 +71,15 @@ namespace ClosingCircle.Domain
 
         public static string Push() => $"{Prefix} push";
 
-        // The admin probe. Read-only by design: its whole job is to find out whether the server answers us.
+        // The admin probe.
+        // Read-only by design: its whole job is to find out whether the server answers us.
         public static string Whoami() => $"{Prefix} whoami";
 
         public static string Login(string password) => $"rc login {password}";
 
         private static int Channel(float unit) => Mathf.Clamp(Mathf.RoundToInt(unit * 255f), 0, 255);
 
-        // Invariant everywhere, because a client running a comma-decimal locale would otherwise send a comma
-        // into a comma-separated argument.
+        // Invariant everywhere, because a client running a comma-decimal locale would otherwise send a comma into a comma-separated argument.
         private static string N(float value) => value.ToString("0.###", Invariant);
     }
 }

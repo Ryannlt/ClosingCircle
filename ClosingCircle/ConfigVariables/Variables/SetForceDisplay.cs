@@ -1,5 +1,3 @@
-// ForceDisplay:true or false. Makes every client draw the server's circle rather than its own look settings.
-// Admins keep their own, so they can still see the zone the way a player reporting a problem sees it.
 
 namespace ClosingCircle.ConfigVariables
 {

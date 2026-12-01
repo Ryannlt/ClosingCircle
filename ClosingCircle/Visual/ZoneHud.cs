@@ -5,13 +5,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Read-only status for the local player: how big the zone is now, and how long until it next moves. The
-// announcer only speaks once per stage and the wall cannot be seen from behind, so without this neither is
-// answerable at a glance.
-//
-// Two pills side by side, matching the game's own reinforcement and base-spawn row. They are parented into the
-// game's Main Canvas and follow the Top Info Bar's visibility, so they inherit its scaling and the player's UI
-// scale setting, and they stay off screens like the spawn menu where that bar is hidden.
+// The announcer only speaks once per stage and the wall cannot be seen from behind, so without this neither is answerable at a glance.
+// Parented into the game's Main Canvas so it inherits the player's UI scale, and follows the Top Info Bar's visibility so it stays off the spawn menu.
 
 namespace ClosingCircle.Visual
 {
@@ -21,35 +16,33 @@ namespace ClosingCircle.Visual
         private const string CanvasName = "Main Canvas";
         private const string TopBarName = "Top Info Bar";
 
-        // Below the game's row, using the same gap it leaves under the score bar. Only a fallback now: the
-        // real offset is measured, because the row above is not always there.
+        // Below the game's row, using the same gap it leaves under the score bar.
+        // Only a fallback now: the real offset is measured, because the row above is not always there.
         private const float TopOffset = 128f;
         private const float Gap = 11f;
 
-        // A measurement outside this band means the bar was not laid out the way this assumes, so the fixed
-        // offset is used instead of putting the pills somewhere absurd.
+        // A measurement outside this band means the bar was not laid out the way this assumes, so the fixed offset is used instead of putting the pills somewhere absurd.
         private const float MinTop = 52f;
         private const float MaxTop = 220f;
 
-        // Measuring walks the bar's graphics, so it is not worth doing every frame for something that changes
-        // when the game mode does.
+        // Measuring walks the bar's graphics, so it is not worth doing every frame for something that changes when the game mode does.
         private const float MeasureEvery = 0.25f;
 
         private const float FontSize = 19f;
         private const float PadX = 17f;
         private const float PadY = 7f;
 
-        // Only reached when the game's canvas cannot be found. Zero so the game's own UI still wins.
+        // Only reached when the game's canvas cannot be found.
+        // Zero so the game's own UI still wins.
         private const int FallbackSortingOrder = 0;
 
         // The game's own UI reference, so every size above is in the units its HUD is authored in.
         private static readonly Vector2 Reference = new Vector2(2560f, 1440f);
         private static readonly Color Panel = new Color(0f, 0f, 0f, 0.78f);
 
-        // Dim and unpanelled, so it reads as a note rather than another pill competing with the two above it.
+        // Dim and unpaneled, so it reads as a note rather than another pill competing with the two above it.
         private const float HintFontSize = 15f;
-        // Rebuilt when the player swaps between keyboard and controller, and now and then besides, since the
-        // label follows the player's own binds.
+        // Rebuilt when the player swaps between keyboard and controller, and now and then besides, since the label follows the player's own binds.
         private const float HintRefreshEvery = 5f;
         private static readonly Color HintColor = new Color(1f, 1f, 1f, 0.72f);
 
@@ -144,8 +137,7 @@ namespace ClosingCircle.Visual
             EnsureBuilt();
             SearchForGameUi();
 
-            // The bar is switched off on the spawn and faction screens, and the zone status has no business
-            // sitting over them.
+            // The bar is switched off on the spawn and faction screens, and the zone status has no business sitting over them.
             if (_topBar != null && !_topBar.gameObject.activeInHierarchy)
             {
                 _size.Hide();
@@ -166,18 +158,14 @@ namespace ClosingCircle.Visual
             _size.Place(-total * 0.5f + _size.Width * 0.5f, top);
             if (_stage.Visible) _stage.Place(total * 0.5f - _stage.Width * 0.5f, top);
 
-            // A hotkey nobody knows about is a feature nobody uses, so it is advertised until it has been
-            // used once and then never again.
+            // A hotkey nobody knows about is a feature nobody uses, so it is advertised until it has been used once and then never again.
             _hint.Apply(ClientDisplay.SeenPanel ? null : HintText());
             if (_hint.Visible) _hint.Place(0f, top + _size.Height + Gap);
         }
 
-        // How far down the game's own bar actually reaches. Free roam and some modes drop the reinforcement
-        // row entirely, and a fixed offset then leaves an obvious hole above our pills.
-        //
-        // Measured from the bar's visible graphics rather than by looking for a named object, because the name
-        // of that row lives in scene data the mod cannot read, and a measurement adapts to whatever the mode
-        // happens to show.
+        // How far down the game's own bar actually reaches.
+        // Free roam and some modes drop the reinforcement row entirely, and a fixed offset then leaves an obvious hole above our pills.
+        // Measured from the bar's visible graphics rather than by looking for a named object, because the name of that row lives in scene data the mod cannot read, and a measurement adapts to whatever the mode happens to show.
         private static float MeasuredTop()
         {
             if (Time.unscaledTime < _nextMeasureAt) return _top;
@@ -226,8 +214,7 @@ namespace ClosingCircle.Visual
             return _hintText;
         }
 
-        // Split, because the two states want different things said: mid close the useful number is where it is
-        // heading, and between stages it is how long you have left.
+        // Split, because the two states want different things said: mid close the useful number is where it is heading, and between stages it is how long you have left.
         private static string DescribeSchedule(float timeRemaining)
         {
             ZonePlan plan = ZoneService.Plan;
@@ -258,10 +245,7 @@ namespace ClosingCircle.Visual
             return total >= 60 ? $"{total / 60}:{total % 60:00}" : $"{total}S";
         }
 
-        // The font is lifted off a live Holdfast label and the pills are moved into the game's own canvas,
-        // because a mod ships no assets and cannot reach the game's assembly to ask for either. Both are
-        // retried on a timer rather than every frame, since the searches are not cheap and the game's UI may
-        // not be up when the mod first ticks.
+        // A mod ships no assets and cannot reach the game's assembly, so the font and the canvas are searched for on a timer rather than every frame.
         private static void SearchForGameUi()
         {
             if ((_attached && _topBar != null && GameFont.Current != null) || Time.time < _nextSearchAt) return;
@@ -280,8 +264,7 @@ namespace ClosingCircle.Visual
             if (_topBar != null) Logger.Log($"HUD now follows '{TopBarName}'.", LogLevel.DEBUG);
         }
 
-        // At any depth, because the beta's canvas no longer holds the bar as a direct child, and inactive ones
-        // included, because it is switched off on the spawn screens the mod often loads into.
+        // At any depth, because the beta's canvas no longer holds the bar as a direct child, and inactive ones included, because it is switched off on the spawn screens the mod often loads into.
         private static Transform FindTopBar(Transform canvas)
         {
             Transform[] all = canvas.GetComponentsInChildren<Transform>(true);
@@ -304,8 +287,7 @@ namespace ClosingCircle.Visual
             // First sibling, so every other element in the game's canvas draws over this one.
             _object.transform.SetAsFirstSibling();
 
-            // Our own canvas would only fight the one we just joined, and its scaler would ignore the player's
-            // UI scale setting where the game's follows it.
+            // Our own canvas would only fight the one we just joined, and its scaler would ignore the player's UI scale setting where the game's follows it.
             Canvas own = _object.GetComponent<Canvas>();
             if (own != null)
             {
@@ -337,8 +319,7 @@ namespace ClosingCircle.Visual
         {
             if (_object != null) return;
 
-            // Belongs to the round, so deliberately not DontDestroyOnLoad: surviving a scene change is how a
-            // previous round's object ends up orphaned with every static that referenced it already cleared.
+            // Belongs to the round, so deliberately not DontDestroyOnLoad: surviving a scene change is how a previous round's object ends up orphaned with every static that referenced it already cleared.
             _object = new GameObject(ObjectName);
             _attached = false;
             _topBar = null;

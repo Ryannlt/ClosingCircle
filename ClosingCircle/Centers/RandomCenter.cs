@@ -19,8 +19,7 @@ namespace ClosingCircle.Centers
             return Squash(context, picked, reach);
         }
 
-        // Compresses the whole spread toward the fair line rather than letting the resolver clamp the long
-        // rolls, which would park most rounds at exactly the budget and make the stage predictable.
+        // Compresses the whole spread toward the fair line rather than letting the resolver clamp the long rolls, which would park most rounds at exactly the budget and make the stage predictable.
         private static Vector2 Squash(CenterContext context, Vector2 picked, float reach)
         {
             if (context.Budget >= FairLine.Unlimited) return picked;

@@ -2,9 +2,7 @@ using ClosingCircle.Domain;
 using System.Collections.Generic;
 using System.Text;
 
-// Runs the validator against whatever is configured right now, and is the one place that knows how to turn a
-// finding into a log line or a reply. Server side: a client's plan is whatever was pushed to it, so validating
-// there would only report on the server's own work.
+// Server side only: a client's plan is whatever was pushed to it, so validating there would only report on the server's own work.
 
 namespace ClosingCircle.Systems
 {
@@ -30,8 +28,7 @@ namespace ClosingCircle.Systems
                 RoundSeconds = ZoneService.RoundSeconds
             });
 
-        // Once a round on the first tick that knows the round length, and again whenever the stage list changes
-        // shape, so an rc edit that breaks the config says so as it is made rather than waiting to be asked.
+        // Once a round on the first tick that knows the round length, and again whenever the stage list changes shape, so an rc edit that breaks the config says so as it is made rather than waiting to be asked.
         public static void ReportOnce()
         {
             if (_reported && _auditedPlanVersion == ZoneService.PlanVersion) return;

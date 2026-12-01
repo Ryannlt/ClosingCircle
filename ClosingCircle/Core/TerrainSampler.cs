@@ -1,21 +1,21 @@
 using UnityEngine;
 
-// Ground height probes, carried over from MDS apart from the namespace and the terrain-only split.
+// Copied from MDS, apart from the namespace and the terrain-only split.
 
 namespace ClosingCircle.Core
 {
     public static class TerrainSampler
     {
-        // The probe ray starts this far above the highest terrain sample and travels this far down, so the
-        // search window spans 20m above to 20m below that sample.
+        // The probe ray starts this far above the highest terrain sample and travels this far down, so the search window spans 20m above to 20m below that sample.
         private const float RayHeightAboveTerrain = 20f;
         private const float RayLength = 40f;
 
-        // Surfaces the ground probe may land on. Deliberately excludes players and props.
+        // Surfaces the ground probe may land on.
+        // Deliberately excludes players and props.
         private static readonly string[] GroundLayerNames = { "Terrain", "Static Environment", "WalkablePlatform" };
         private static readonly int GroundMask = LayerMask.GetMask(GroundLayerNames);
 
-        // Finds the ground height at a world X,Z, including walkable objects such as bridges and rocks.
+        // Includes walkable objects such as bridges and rocks.
         public static float GetYAt(Vector2 position)
         {
             float terrainY = GetTerrainYAt(position);

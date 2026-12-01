@@ -4,8 +4,7 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
-// The wire format for the zone the server keeps in the synced session store. Pure and Unity-free apart from
-// Vector2, so every branch is covered by Editor tests.
+// Unity-free apart from Vector2, so every branch is covered by Editor tests.
 
 namespace ClosingCircle.Sync
 {
@@ -122,8 +121,7 @@ namespace ClosingCircle.Sync
                         // Carried so the preview can tell a decided center from one still to be rolled.
                         stage.Resolved = v[5] == "1";
 
-                        // Nothing client side acts on the mode, but the panel names it, and without this every
-                        // stage decoded as Fixed and the Stages tab misreported the whole plan.
+                        // Nothing client side acts on the mode, but the panel names it, and without this every stage decoded as Fixed and the Stages tab misreported the whole plan.
                         if (!int.TryParse(v[6], NumberStyles.Integer, Invariant, out int mode)) return false;
                         stage.Mode = (CenterMode)mode;
 
@@ -132,8 +130,8 @@ namespace ClosingCircle.Sync
                         break;
 
                     default:
-                        // Unknown field from a newer build. Skipping keeps an old client usable rather than
-                        // blanking its zone.
+                        // Unknown field from a newer build.
+                        // Skipping keeps an old client usable rather than blanking its zone.
                         break;
                 }
             }

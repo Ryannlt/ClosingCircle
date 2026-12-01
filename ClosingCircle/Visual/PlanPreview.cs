@@ -4,8 +4,7 @@ using ClosingCircle.Systems;
 using ClosingCircle.Visual.Menu;
 using UnityEngine;
 
-// Every stage still to come, painted on the ground at once, so an admin or caster can read the schedule.
-// Only stages whose center has been decided are drawn, and only until they have run, so nothing is guessed at.
+// Only stages whose center has been decided are drawn, so nothing is guessed at.
 
 namespace ClosingCircle.Visual
 {

@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Color:r,g,b with each channel 0 to 255. Opacity is its own variable.
-
 namespace ClosingCircle.ConfigVariables
 {
     public class SetColor : IConfigVariable

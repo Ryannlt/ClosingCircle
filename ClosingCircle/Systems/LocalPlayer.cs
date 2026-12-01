@@ -1,8 +1,7 @@
 using ClosingCircle.Core;
 using UnityEngine;
 
-// Which player this client is, and where they are. The client queries name the local player's id outright, and
-// OnPlayerSpawned hands over the object.
+// The client queries name the local player's id outright, and OnPlayerSpawned hands over the object.
 
 namespace ClosingCircle.Systems
 {
@@ -36,8 +35,7 @@ namespace ClosingCircle.Systems
             _body = null;
         }
 
-        // False while spectating, in free flight, or before the first spawn, which all read as "nowhere in
-        // particular" and are handled by the caller rather than guessed at here.
+        // False while spectating, in free flight, or before the first spawn, which all read as "nowhere in particular" and are handled by the caller rather than guessed at here.
         public static bool TryGetGroundPosition(out Vector2 position)
         {
             position = Vector2.zero;

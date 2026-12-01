@@ -1,7 +1,7 @@
 using ClosingCircle.Domain;
 using UnityEngine;
 
-// Opacity:0 to 100, as a percentage, because that reads better in a config than 0.24.
+// A percentage, because that reads better in a config than 0.24.
 
 namespace ClosingCircle.ConfigVariables
 {

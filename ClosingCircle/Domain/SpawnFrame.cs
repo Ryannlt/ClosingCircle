@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// The fair line between two spawns is the perpendicular bisector of the line joining them. Headings are degrees
-// clockwise from north, the same as CenterMath.Direction, so Heading is that function run backwards.
+// The fair line between two spawns is the perpendicular bisector of the line joining them.
+// Headings are degrees clockwise from north, the same as CenterMath.Direction, so Heading is that function run backwards.
 
 namespace ClosingCircle.Domain
 {
@@ -14,8 +14,8 @@ namespace ClosingCircle.Domain
             return heading < 0f ? heading + 360f : heading;
         }
 
-        // A quarter turn clockwise from the line between the spawns. Which way the axis points does not matter:
-        // the opposite axis gives the opposite heading, which is the same line.
+        // A quarter turn clockwise from the line between the spawns.
+        // Which way the axis points does not matter: the opposite axis gives the opposite heading, which is the same line.
         public static float FairLineHeading(Vector2 spawnAxis) => Heading(new Vector2(spawnAxis.y, -spawnAxis.x));
     }
 }

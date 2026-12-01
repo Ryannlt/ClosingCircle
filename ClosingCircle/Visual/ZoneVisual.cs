@@ -3,8 +3,7 @@ using ClosingCircle.Domain;
 using ClosingCircle.Systems;
 using UnityEngine;
 
-// The wall the players see. Built once per shape and then only moved and scaled, so the per-frame cost is a
-// transform write and two material floats.
+// Built once per shape and then only moved and scaled, so the per-frame cost is a transform write and two material floats.
 
 namespace ClosingCircle.Visual
 {
@@ -18,8 +17,8 @@ namespace ClosingCircle.Visual
         private const float TerrainStepSeconds = 0.2f;
         private const int MaxTerrainSamples = 16;
 
-        // The rim samples a handful of points, so a new hill coming under one of them changes the reading in a
-        // step. The wall eases to each new reading over about this long rather than jumping to it.
+        // The rim samples a handful of points, so a new hill coming under one of them changes the reading in a step.
+        // The wall eases to each new reading over about this long rather than jumping to it.
         private const float GroundSettleSeconds = 0.75f;
 
         private static GameObject _object;
@@ -42,8 +41,8 @@ namespace ClosingCircle.Visual
         {
             Teardown();
 
-            // By name and unconditionally: the assembly reloads between rounds and takes every static with it,
-            // so a leftover object is otherwise unreachable. The same hole left an invisible wall behind once.
+            // By name and unconditionally: the assembly reloads between rounds and takes every static with it, so a leftover object is otherwise unreachable.
+            // The same hole left an invisible wall behind once.
             GameObject stray = GameObject.Find(ObjectName);
             if (stray != null) Object.Destroy(stray);
             _builtShapeVersion = -1;
@@ -79,8 +78,7 @@ namespace ClosingCircle.Visual
         {
             if (_object == null)
             {
-                // Deliberately not DontDestroyOnLoad: this belongs to the round, and outliving the scene is how
-                // a previous round's wall ends up sitting in the middle of the next one.
+                // Deliberately not DontDestroyOnLoad: this belongs to the round, and outliving the scene is how a previous round's wall ends up sitting in the middle of the next one.
                 _object = new GameObject(ObjectName);
                 _filter = _object.AddComponent<MeshFilter>();
                 _renderer = _object.AddComponent<MeshRenderer>();
@@ -146,8 +144,7 @@ namespace ClosingCircle.Visual
 
         private static void Settle()
         {
-            // A plain fraction of the gap per frame rather than an exponential, since only the common Mathf calls
-            // are sure to be in the game build.
+            // A plain fraction of the gap per frame rather than an exponential, since only the common Mathf calls are sure to be in the game build.
             float step = Mathf.Clamp01(Time.deltaTime / GroundSettleSeconds);
             _groundHigh = Mathf.Lerp(_groundHigh, _targetHigh, step);
             _groundLow = Mathf.Lerp(_groundLow, _targetLow, step);
