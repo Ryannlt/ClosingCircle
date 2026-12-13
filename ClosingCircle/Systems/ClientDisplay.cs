@@ -9,11 +9,6 @@ namespace ClosingCircle.Systems
     public static class ClientDisplay
     {
         private const string StoreKey = "Display";
-        private const string SeenPanelKey = "SeenPanel";
-        private const string RoundKey = "LastRound.";
-
-        private static int _pendingRound;
-        private static string _pendingServer;
 
         private static bool _loaded;
         private static bool _has;
@@ -21,46 +16,20 @@ namespace ClosingCircle.Systems
 
         public static bool HasOverride => _has;
 
+        public static DisplaySettings Mine => _mine;
+
+        // The server's answer to a change made in XUI: a look to save, or the server's own.
+        public static void Follow(string text)
+        {
+            if (text == LookState.ServerLook) ResetToServer();
+            else if (!Import(text, out string problem)) Logger.Log($"The server sent a look this build cannot read: {problem}", LogLevel.WARNING);
+        }
+
         // What the visual watches instead of ZoneService.LookVersion, because the look can now change from either side.
         // Both halves only ever count up, so their sum is a safe change detector.
         public static int LookVersion => ZoneService.LookVersion + _revision;
 
         private static int _revision;
-
-        // Whether this player has ever opened the panel, which is what retires the hotkey hint.
-        public static bool SeenPanel { get; private set; }
-
-        public static void NotePanelOpened()
-        {
-            if (SeenPanel) return;
-
-            SeenPanel = true;
-            ClientPrefs.SetBool(SeenPanelKey, true);
-        }
-
-        // The hint is shown once per server session, so someone who learned the key on another server is still told it here.
-        // A server's round numbering restarts when the server does, which is the only session signal a client gets, since the mod reloads on every map change.
-        public static void NoteRound(int roundId, string serverName)
-        {
-            // Load scopes the store by steam id, so writing before it has run would use the wrong keys.
-            if (!_loaded)
-            {
-                _pendingRound = roundId;
-                _pendingServer = serverName;
-                return;
-            }
-
-            string key = RoundKey + (serverName ?? string.Empty);
-            int last = ClientPrefs.GetInt(key, 0);
-
-            ClientPrefs.SetInt(key, roundId);
-
-            // Unknown server, or one whose numbering has gone backwards, which means it restarted.
-            if (last != 0 && roundId > last) return;
-
-            SeenPanel = false;
-            ClientPrefs.SetBool(SeenPanelKey, false);
-        }
 
         // Called once the client knows who it is, since the store is scoped per steam id.
         public static void Load(ulong steamId)
@@ -69,16 +38,6 @@ namespace ClosingCircle.Systems
 
             _loaded = true;
             _has = false;
-            SeenPanel = ClientPrefs.GetBool(SeenPanelKey, false);
-
-            if (_pendingServer != null)
-            {
-                int round = _pendingRound;
-                string server = _pendingServer;
-
-                _pendingServer = null;
-                NoteRound(round, server);
-            }
 
             string stored = ClientPrefs.Get(StoreKey, string.Empty);
             if (string.IsNullOrEmpty(stored)) return;
@@ -96,24 +55,13 @@ namespace ClosingCircle.Systems
             ClientPrefs.Clear(StoreKey);
         }
 
-        // The server's look, which is also what a player without an override sees.
-        public static DisplaySettings FromServer() => new DisplaySettings
-        {
-            Color = ZoneService.Color,
-            OpacityPercent = ZoneService.Opacity * 100f,
-            Height = ZoneService.Height,
-            FadePercent = ZoneService.Fade * 100f,
-            BlurPercent = ZoneService.Blur * 100f,
-            Hud = ZoneService.Hud
-        };
-
         // The server can insist everyone sees its own circle.
         // The override is kept rather than cleared, so a player's look comes straight back on a server that does not force one.
         public static bool Forced => ZoneService.ForceDisplay && !AdminAccess.IsAdmin;
 
         public static DisplaySettings Effective()
         {
-            DisplaySettings server = DisplayCodec.Clamp(FromServer());
+            DisplaySettings server = ZoneService.Look;
 
             if (!_has) return server;
             if (!Forced) return _mine;

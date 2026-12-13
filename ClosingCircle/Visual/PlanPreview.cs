@@ -1,7 +1,6 @@
 using ClosingCircle.Core;
 using ClosingCircle.Domain;
 using ClosingCircle.Systems;
-using ClosingCircle.Visual.Menu;
 using UnityEngine;
 
 // Only stages whose center has been decided are drawn, so nothing is guessed at.
@@ -19,7 +18,6 @@ namespace ClosingCircle.Visual
 
         // Set by a typed 'rc closingCircle preview on', which lasts the round whatever the saved mode is.
         private static bool _held;
-        private static bool _wasShowing;
 
         private static int _builtRevision = -1;
         private static int _builtShape = -1;
@@ -35,7 +33,6 @@ namespace ClosingCircle.Visual
             Invalidate();
             _timedUntil = 0f;
             _held = false;
-            _wasShowing = false;
         }
 
         // From the panel's time buttons, and from the server answering a typed preview command.
@@ -61,7 +58,6 @@ namespace ClosingCircle.Visual
         public static void Draw(float timeRemaining)
         {
             float alpha = Alpha();
-            NoteShowing(alpha > 0f);
             if (alpha <= 0f) return;
 
             PlanWindow.Visible(ZoneService.Plan, timeRemaining, out int from, out int count);
@@ -70,22 +66,13 @@ namespace ClosingCircle.Visual
             Rings.Draw(ClientDisplay.Color, alpha, CasterPreview.Fill);
         }
 
-        // Admins only: a non-admin's saved Permanent mode from another server must not show them this one's plan.
+        // Casters only: a saved Permanent mode from another server must not show a player without the right this one's plan.
         private static float Alpha()
         {
-            if (!AdminAccess.IsAdmin) return 0f;
+            if (!AdminAccess.MayPreview) return 0f;
             if (_held || CasterPreview.Mode == PreviewMode.Permanent) return 1f;
 
             return RingFade.TimedAlpha(_timedUntil - Time.time);
-        }
-
-        // The panel's Hide button only shows while a preview runs, so the panel is rebuilt when one ends on its own.
-        private static void NoteShowing(bool showing)
-        {
-            if (showing == _wasShowing) return;
-
-            _wasShowing = showing;
-            if (ZonePanel.IsOpen) ZonePanel.Refresh();
         }
 
         private static bool IsStale(int from, int count) =>

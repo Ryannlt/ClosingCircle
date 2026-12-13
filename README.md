@@ -19,7 +19,7 @@ warning and stays inactive.
 - [Center modes](#center-modes)
 - [Following Custom Spawns](#following-custom-spawns)
 - [Runtime commands](#runtime-commands)
-- [The settings panel](#the-settings-panel)
+- [The Circle tab in XUI](#the-circle-tab-in-xui)
 - [The HUD](#the-hud)
 - [Example configs](#example-configs)
 
@@ -83,6 +83,12 @@ sees it. The HUD toggle stays the player's own choice either way.
 | --- | --- | --- |
 | `Announce` | `true` or `false`, broadcast a message when a stage starts closing | `true` |
 | `EnableDebugLogging` | `true` or `false` | `false` |
+
+### Access
+
+| Variable | Data | Default |
+| --- | --- | --- |
+| `Everyone` | the parts of the XUI tab every player gets: any of `look`, `caster`, `stages`, `zone` with commas, or `none` | `look` |
 
 ## Stages
 
@@ -220,6 +226,9 @@ thing. Several pairs are checked in full before any are applied.
 | `rc closingCircle preview on` / `off` | Hold the preview until turned off |
 | `rc closingCircle push` | Re-send the current zone to every client |
 | `rc closingCircle whoami` | Answers only if the server considers you an admin |
+| `rc closingCircle look preset <name>` | Your own wall look: `Classic` `Bold` `Frosted` `Glass` `Fog` `Subtle` `Night` `Haze`, or `Server` |
+| `rc closingCircle look code <code>` | Load a look code |
+| `rc closingCircle caster show` / `hide` | Paint the stages still to come on your screen |
 
 `validate` reports `ERROR` for something that will not work, `WARNING` for something probably unintended, and
 `NOTE` for stages the fairness guard is holding in. It also runs once a round on its own and logs what it finds.
@@ -230,62 +239,54 @@ out over its last 5 seconds.
 Any change made this way reaches every client immediately, and a player who joins later is caught up as soon
 as they join. There is no `reload`, because the game only hands a mod its config at load.
 
-## The settings panel
+## The Circle tab in XUI
 
-**F3** opens and closes it, and so does the X in its corner. On a console there is no X, since there is no
-pointer to press it with. Escape closes an open dropdown and otherwise
-leaves the panel alone, so it stays up over the game's own menu.
+The menu for Closing Circle is a tab in XUI, so the server needs XUI as well. Open XUI with **F5**, or hold d-pad down
+on a controller, and pick **Circle**. Without XUI everything still works from the config and `rc`.
 
-On a controller the panel opens with a chord the mod picks when it loads, the first of L1 + Share, R1 + Share,
-L3 + R3, L1 + R1 + up and L1 + R1 + down that your binds leave free. The log names it, and the hint shows it
-with your pad's own button names. Inside the panel:
-
-| Button | Does |
-| --- | --- |
-| D-pad or left stick | moves between controls, and changes a slider |
-| Cross / A | presses a button, ticks a box, opens a dropdown or a keyboard |
-| Circle / B | closes a dropdown or keyboard, and otherwise closes the panel |
-| L1 and R1 | the previous and next tab |
-
-The selected control has a thin gold box around it, around its whole row when the row has nothing else to
-select, and its text turns gold.
-
-The color wheel sits above the R, G, B and Bright sliders: press up from R to reach it, and down to come back.
-Press Cross on it to steer it with the d-pad, which moves the marker the way you push it, through the middle
-when that is the shorter way. Cross or Circle hands the d-pad back.
-
-Press Cross on a text field, or Paste under Settings, to type with an on-screen keyboard. Paste starts it
-from whatever is on the clipboard. Square deletes, Triangle adds a space, Options or the Done key enters the
-text, and Circle leaves the field as it was. On a console the system keyboard opens instead.
-
-Opening the panel tells the game a UI has focus, so your character does not read the keyboard while you type.
-
-| Tab | Who | Contents |
+| Section | Grant | Contents |
 | --- | --- | --- |
-| Display | Everyone | Color, opacity, height, fade, blur, HUD, and a settings string to copy between machines |
-| Zone | Admin | Every setting above, staged and sent on Apply |
-| Stages | Admin | The stage list, a builder, and Clear all |
-| Actions | Admin | Preview, next circle, validate, status, re-send, and advance |
+| Look | `circle.look` | How the wall looks on your own screen: presets, color, opacity, height, fade, blur, the HUD and a look code |
+| Caster | `circle.caster` | Paints the stages still to come on your own screen |
+| Stages | `circle.stages` | The stage list, Next stage, and a form to add one |
+| Zone | `circle.zone` | Shape, start, fair line, damage, solid zone and announcements for this round |
 
-Display settings are client side and are saved between rounds and servers. Nothing on the Zone tab is sent
-until **Apply**, since those settings are seen by everybody. Changed rows turn red, and **Revert** discards
-them. A setting moved back to the server's value stops counting as a change. **Clear all** and **Advance** take a second press.
+Everyone gets Look. Admins get all four. Give the others to a group in XUI's Groups tab, so a caster group with
+only `circle.caster` sees Look and Caster. To change what everyone gets:
 
-The admin tabs unlock by asking the server whether you are an admin. A whitelisted admin unlocks with one
-press and nothing typed. If the server uses a password, a field appears for it.
+```
+mod_variable_local ClosingCircle:Everyone:look,caster
+```
 
-### Preview for casters
+Use any of `look`, `caster`, `stages` and `zone` with commas between them, or `none`.
 
-The Preview and Next circle settings on the Actions tab only draw on your screen and are saved on your PC.
+Changed rows turn gold and wait for **Apply**. **Revert** puts them back.
 
-- **Show stages** is Off, Timed or Permanent. Timed shows every stage still to come for 10, 30 or 60 seconds,
-  whichever you press, then fades out over its last 5 seconds. Permanent stays on every round until you turn it off.
-- **Fill** is how far in from the line each ring is tinted, in meters, and **Fill opacity** is how strong that
-  tint starts.
-- **Show when closing** paints where a closing stage will end. It fades in over 5 seconds and stays until the
-  circle gets there.
+### Look
 
-Rings are painted on the terrain itself, under trees and rocks, in your wall color from the Display tab.
+Your look is saved on your PC and used on every server. **Server** goes back to the look the server's config sets.
+Each preset sets the color, opacity, height, fade and blur together. The look code holds all of it in one line:
+copy it to another PC, paste it there and press Enter.
+
+### Caster
+
+- **Show stages** is Off, Timed or Permanent. Permanent stays on every round until you turn it off.
+- **Show now** paints the stages for the time set under For, and **Hide** clears them.
+- **Fill** is how far in from the line each ring is tinted, in meters.
+- **When closing** paints where a closing stage will end.
+
+Rings are painted on the terrain itself, under trees and rocks, in your wall color.
+
+### Stages
+
+The stages run by round time left. Anything wrong with the plan shows under the list. **Next stage** starts the next
+one now, and the ones after it move by the same amount. From and To are sliders in steps of 15 seconds, and the box
+beside them takes a time such as `4:30`.
+
+### Zone
+
+Zone settings change the round that is running. The config is the default again on the next map. Custom Spawns shows
+for the start center and the fair line only on a map that has a spawn layout.
 
 ## The HUD
 
@@ -298,9 +299,6 @@ CIRCLE RADIUS 100M      NEXT PHASE IN 1:12         between stages
 
 The right pill disappears once the last stage has run. The pills sit under the game's own reinforcement row and
 move up to fill the gap when that row is not shown.
-
-Beneath them, `PRESS F3 FOR CIRCLE SETTINGS` shows until the panel has been opened, and returns once per
-server session. On a controller it names the pad chord instead.
 
 ## Example configs
 
@@ -348,3 +346,9 @@ mod_variable_local ClosingCircle:AddStage:540,450,150,Bisector
 mod_variable_local ClosingCircle:AddStage:390,300,90,Bisector
 mod_variable_local ClosingCircle:AddStage:240,150,45,Bisector
 ```
+
+## License
+
+Closing Circle is under the [GNU General Public License v3.0](LICENSE) with a few [exceptions](LICENSE-EXCEPTIONS.md). You can use it, change it and share it. If you share a changed version, keep the credit and share its source under the same license.
+
+Your own mod can work with Closing Circle under any license, closed source included.

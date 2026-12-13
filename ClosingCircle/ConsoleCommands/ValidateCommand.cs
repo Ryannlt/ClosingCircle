@@ -14,7 +14,10 @@ namespace ClosingCircle.ConsoleCommands
             return true;
         }
 
-        public void Execute(int playerId, string[] args) =>
+        public bool Execute(int playerId, string[] args)
+        {
             GameFacade.Reply(playerId, PlanAudit.Describe(PlanAudit.Run()));
+            return true;
+        }
     }
 }

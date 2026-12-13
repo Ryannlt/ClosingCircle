@@ -17,10 +17,11 @@ namespace ClosingCircle.ConsoleCommands
             return true;
         }
 
-        public void Execute(int playerId, string[] args)
+        public bool Execute(int playerId, string[] args)
         {
             PlanBroadcaster.PushToAll();
             GameFacade.Reply(playerId, $"published revision {ZoneService.Revision} to every client.");
+            return true;
         }
     }
 }

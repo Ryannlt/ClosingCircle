@@ -13,7 +13,10 @@ namespace ClosingCircle.ConsoleCommands
             return true;
         }
 
-        public void Execute(int playerId, string[] args) =>
+        public bool Execute(int playerId, string[] args)
+        {
             GameFacade.Reply(playerId, $"{ZoneService.Describe()} revision={ZoneService.Revision}");
+            return true;
+        }
     }
 }

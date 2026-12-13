@@ -6,23 +6,26 @@ using ClosingCircle.Domain;
 using ClosingCircle.Sync;
 using ClosingCircle.Systems;
 using ClosingCircle.Visual;
-using ClosingCircle.Visual.Menu;
+using ClosingCircle.Features.XuiTab;
 using Holdfast.Modding;
 using UnityEngine;
 
-// Together with GameFacade this is the only file that names a Holdfast type, so building against the game assemblies stays a small change.
+// The entry, GameFacade and the XUI tab's link are the only code that names a Holdfast type.
 
 namespace ClosingCircle
 {
     public class ClosingCircleHoldfastMod : IHoldfastMod
     {
-        // A mod request from a client is hostile input by contract, and nothing the panel sends comes near this.
-        private const int MaxRequestBytes = 512;
+        private const float ReportSeconds = 5f;
 
         private static bool _isServer;
         private static bool _isClient;
         private static bool _sawRoundTimer;
         private static bool _warnedAboutTimer;
+        private static float _nextReport;
+
+        // Server only: the Circle tab in XUI.
+        private static CircleTab _tab;
 
         // A shipped mod guarded its damage this way, so a client that also reports itself as a server cannot start slapping people.
         private static bool ShouldEnforce => _isServer && !_isClient;
@@ -39,11 +42,10 @@ namespace ClosingCircle
 
             _isServer = known && identity.IsServer;
             _isClient = known && identity.IsClient;
-            if (known) GameFacade.NotePlatform(identity.Platform);
-
             if (!known) Logger.Log("The game did not say which side this is, so the circle stays off.", LogLevel.ERROR);
             else Logger.Log(_isServer ? "Running on the server." : "Not running as the server.", LogLevel.INFO);
 
+            if (ShouldEnforce && handles.Networking != null) _tab = new CircleTab(handles.Networking);
             if (!_isClient) return;
 
             ClientDisplay.Load(identity.SteamId);
@@ -55,15 +57,17 @@ namespace ClosingCircle
         }
 
         // HBox unloads the mod at every map rotation and when leaving a server.
-        // The zone's objects and the panel's listeners go with it, and a panel left open gives the game its input back.
+        // The zone's objects and the tab's link to XUI go with it.
         public void OnModUnloaded(ModUnloadReason reason)
         {
             ZoneVisual.Reset();
             ZoneWall.Reset();
             ZoneHud.Reset();
-            if (_isClient) ZonePanel.Reset();
             PlanReceiver.Reset();
             AdminRegistry.Reset();
+            AdminAccess.Reset();
+            _tab?.Dispose();
+            _tab = null;
         }
 
         public void PassConfigVariables(string[] value)
@@ -77,8 +81,6 @@ namespace ClosingCircle
         public void OnRoundDetails(int roundId, string serverName, string mapName, FactionCountry attackingFaction,
                                    FactionCountry defendingFaction, GameplayMode gameplayMode, GameType gameType)
         {
-            if (_isClient) ClientDisplay.NoteRound(roundId, serverName);
-
             _sawRoundTimer = false;
             _warnedAboutTimer = false;
 
@@ -88,15 +90,11 @@ namespace ClosingCircle
             ZoneVisual.Reset();
             ZoneWall.Reset();
             ZoneHud.Reset();
-            // Client only.
-            // The panel's reset releases the game's input lock with a client console command, which a server refuses as an unknown parameter every round.
-            if (_isClient) ZonePanel.Reset();
             ZonePusher.Reset();
             LocalPlayer.Reset();
             StageAnnouncer.Reset();
             CenterResolver.Reset();
             PlanAudit.Reset();
-            AdminAccess.Reset();
             ZoneService.ResetRoundClock();
             PlanBroadcaster.Reset();
             PlanPreview.Reset();
@@ -115,13 +113,14 @@ namespace ClosingCircle
         public void OnUpdateTimeRemaining(float time)
         {
             // Both of these run before the guards below: a change must reach clients even while the zone is switched off, and a preview must draw on a rotation that has no round timer at all.
-            if (ShouldEnforce) PlanBroadcaster.Step();
+            if (ShouldEnforce)
+            {
+                PlanBroadcaster.Step();
+                _tab?.Tick();
+            }
             if (_isClient)
             {
-                // Under ForceDisplay an admin's own look waits on this answer, so it cannot wait for the panel to open.
-                AdminAccess.ProbeOnce();
-                ZonePanel.Step();
-                AdminAccess.Step();
+                ReportState();
                 PlanPreview.Draw(time);
             }
 
@@ -206,25 +205,28 @@ namespace ClosingCircle
         public void OnServerPlayerJoined(int playerId, PlayerPlatform platform, ulong steamId, string backendId,
                                          ServerPlayerDetails details)
         {
-            if (ShouldEnforce && details != null && details.IsServerAdmin) AdminRegistry.Grant(playerId);
+            if (!ShouldEnforce) return;
+
+            bool isServerAdmin = details != null && details.IsServerAdmin;
+            if (isServerAdmin) AdminRegistry.Grant(playerId);
+            _tab?.OnPlayerJoined(playerId, backendId, isServerAdmin);
         }
 
         public void OnPlayerDisconnected(int playerId)
         {
-            if (ShouldEnforce) AdminRegistry.Revoke(playerId);
+            if (!ShouldEnforce) return;
+
+            AdminRegistry.Revoke(playerId);
+            _tab?.OnPlayerLeft(playerId);
         }
 
         public void OnRCLogin(int playerId, string inputPassword, bool isLoggedIn)
         {
-            if (_isClient) AdminAccess.OnLogin(isLoggedIn);
             if (ShouldEnforce && isLoggedIn) AdminRegistry.Grant(playerId);
         }
 
         public void OnRCCommand(int playerId, string input, string output, bool success)
         {
-            // Reaching a client at all means the server answered us, and it only answers admins.
-            if (_isClient) AdminAccess.OnGranted();
-
             if (!ShouldEnforce) return;
 
             // The game only runs rc commands for logged-in admins, so reaching here is proof enough.
@@ -244,50 +246,30 @@ namespace ClosingCircle
         {
             if (!_isClient) return;
 
-            if (messageName == ModMessages.Preview)
+            string text = GameFacade.Text(data);
+            switch (messageName)
             {
-                if (PreviewSignal.TryDecode(GameFacade.Text(data), out float seconds)) PlanPreview.Show(seconds);
-            }
-            else if (messageName == ModMessages.Granted)
-            {
-                AdminAccess.OnGranted();
+                case ModMessages.Preview when PreviewSignal.TryDecode(text, out float seconds): PlanPreview.Show(seconds); break;
+                case ModMessages.Look: ClientDisplay.Follow(text); break;
+                case ModMessages.Caster when CasterSettings.TryDecode(text, out CasterSettings caster): CasterPreview.Apply(caster); break;
+                case ModMessages.Rights: AdminAccess.Grant(text); break;
             }
         }
 
-        public void OnServerModMessageRequest(int playerId, uint modId, string messageName, byte[] data,
-                                              int requestId)
+        // Until the server answers with this player's rights: during a map change its side can load after this one, and a report sent before that is lost.
+        private static void ReportState()
         {
-            if (!ShouldEnforce) return;
+            if (AdminAccess.Heard || Time.unscaledTime < _nextReport) return;
 
-            bool admin = AdminRegistry.IsAdmin(playerId);
-
-            if (messageName == ModMessages.Probe)
-            {
-                GameFacade.Respond(requestId, admin ? ModMessages.Admin : ModMessages.Denied);
-                return;
-            }
-
-            if (messageName != ModMessages.Command) return;
-
-            if (!admin || data == null || data.Length > MaxRequestBytes)
-            {
-                GameFacade.Respond(requestId, ModMessages.Denied);
-                return;
-            }
-
-            GameFacade.BeginCapture();
-            string reply;
-            try
-            {
-                ConsoleCommandHandler.Process(playerId, GameFacade.Text(data));
-            }
-            finally
-            {
-                reply = GameFacade.EndCapture();
-            }
-
-            GameFacade.Respond(requestId, reply);
+            _nextReport = Time.unscaledTime + ReportSeconds;
+            var state = new LookState { HasOwn = ClientDisplay.HasOverride, Look = ClientDisplay.Mine, Caster = CasterPreview.Current };
+            GameFacade.SendToServer(ModMessages.State, state.Encode());
         }
+
+        public void OnServerModMessage(int playerId, uint modId, string messageName, byte[] data) =>
+            _tab?.OnServerModMessage(playerId, modId, messageName, data);
+
+        public void OnServerModSyncedSessionDataChanged(uint modId, string key, byte[] value) => _tab?.OnStoreChanged(modId, key);
 
         public void OnVehicleSpawned(int vehicleId, FactionCountry vehicleFaction, PlayerClass vehicleClass,
                                      GameObject vehicleObject, int ownerPlayerId)

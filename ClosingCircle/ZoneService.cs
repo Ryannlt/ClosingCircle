@@ -52,6 +52,19 @@ namespace ClosingCircle
 
         public static Color Tinted => new Color(Color.r, Color.g, Color.b, Opacity);
 
+        // The config's look as one value: what a player without a look of their own sees.
+        private const float Percent = 100f;
+
+        public static DisplaySettings Look => DisplayCodec.Clamp(new DisplaySettings
+        {
+            Color = Color,
+            OpacityPercent = Opacity * Percent,
+            Height = Height,
+            FadePercent = Fade * Percent,
+            BlurPercent = Blur * Percent,
+            Hud = Hud
+        });
+
         // Bumped whenever something the visual is built from changes, so it can rebuild only when it must.
         public static int LookVersion { get; private set; }
         public static int ShapeVersion { get; private set; }

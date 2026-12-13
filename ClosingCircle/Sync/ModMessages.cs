@@ -4,17 +4,13 @@ namespace ClosingCircle.Sync
 {
     public static class ModMessages
     {
-        // Server to one client.
+        // Server to one client: preview seconds, the look to use and save, the caster settings to use and save, and what this player may do (AdminAccess).
         public const string Preview = "preview";
-        public const string Granted = "granted";
+        public const string Look = "look";
+        public const string Caster = "caster";
+        public const string Rights = "rights";
 
-        // Client to server, as requests.
-        public const string Probe = "whoami";
-        public const string Command = "command";
-
-        // A probe's two answers.
-        // A command from someone who is not an admin is answered Denied too.
-        public const string Admin = "admin";
-        public const string Denied = "denied";
+        // Client to server, once the client has loaded: a LookState.
+        public const string State = "state";
     }
 }

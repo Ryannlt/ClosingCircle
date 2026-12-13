@@ -18,6 +18,9 @@ namespace ClosingCircle.Systems
         public static bool IsArgument(string value) =>
             string.Equals(value?.Trim(), Argument, StringComparison.OrdinalIgnoreCase);
 
+        // Whether this map publishes a layout at all, so the XUI tab offers Custom Spawns only where it does something.
+        public static bool IsOnMap => GameObject.Find(MarkerName) != null;
+
         // An rc 'set' during a round takes effect at once.
         // From the config file it waits for the round start, because the map may not have published its layout yet when config arrives.
         public static void ApplyIfRunning()

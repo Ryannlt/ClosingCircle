@@ -4,8 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// The round trip the panel was missing. MenuCommandsTests pinned the string the panel sends and nothing asked
-// whether the receiving end would accept it, which is how 'preview on' and a 0-100 Spread both shipped green.
+// Pinning the string a panel sends without asking whether the receiving end accepts it is how a 0-100 Spread once shipped green.
 
 namespace ClosingCircle.Tests
 {
@@ -89,23 +88,6 @@ namespace ClosingCircle.Tests
 
         /* ---------------- batched set ---------------- */
 
-        // The panel's Apply sends one command for the whole batch, so the reader has to see it as pairs.
-        [Test]
-        public void ABatchedSetIsReadBackAsPairs()
-        {
-            var pairs = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("Opacity", "40"),
-                new KeyValuePair<string, string>("Damage", "200"),
-                new KeyValuePair<string, string>("Spread", "0.8")
-            };
-
-            string command = MenuCommands.Set(pairs);
-            Assert.AreEqual("rc closingCircle set Opacity 40 Damage 200 Spread 0.8", command);
-
-            Assert.IsTrue(SetArgs.LooksLikePairs(Tail(command), Known));
-        }
-
         // The case the whole heuristic exists for: a typed value split by stray spaces must NOT be mistaken
         // for pairs, or 'set Bisector 0, 0, 90' would be read as three settings.
         [Test]
@@ -124,17 +106,7 @@ namespace ClosingCircle.Tests
             Assert.IsFalse(SetArgs.LooksLikePairs(new[] { "Opacity", "40", "Damage" }, Known), "odd count");
         }
 
-        [Test]
-        public void ValueFormattingMatchesTheSingleKeyOverloads()
-        {
-            Assert.AreEqual("true", MenuCommands.Value(true));
-            Assert.AreEqual("false", MenuCommands.Value(false));
-            Assert.AreEqual("0.8", MenuCommands.Value(0.8f));
-            Assert.AreEqual("Hexagon", MenuCommands.Value("Hexagon"));
-        }
-
-        // Every key the panel can stage has to be one the reader recognizes, or a batch containing it would
-        // silently fall through to the single-value path and be applied as nonsense.
+        // Every ranged key has to be one the reader recognizes, or a batch containing it would silently fall through to the single-value path and be applied as nonsense.
         [Test]
         public void EveryRangedKeyIsRecognizedAsAKey()
         {
@@ -155,16 +127,6 @@ namespace ClosingCircle.Tests
 
             return false;
         }
-
-        // Everything after 'rc closingCircle set', which is what the handler passes a command as its args.
-        private static string[] Tail(string command)
-        {
-            string[] parts = command.Split(' ');
-            var tail = new string[parts.Length - 3];
-            System.Array.Copy(parts, 3, tail, 0, tail.Length);
-            return tail;
-        }
-
         /* ---------------- preview ---------------- */
 
         [Test]

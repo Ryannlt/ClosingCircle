@@ -15,13 +15,14 @@ namespace ClosingCircle.ConsoleCommands
         // PreviewArgs answers both this and the panel's toggle, so the two cannot disagree about the syntax.
         public bool Validate(string[] args, out string error) => PreviewArgs.TryParse(args, out _, out error);
 
-        public void Execute(int playerId, string[] args)
+        public bool Execute(int playerId, string[] args)
         {
             PreviewArgs.TryParse(args, out float seconds, out _);
 
             GameFacade.SendToPlayer(playerId, ModMessages.Preview, PreviewSignal.Encode(seconds));
 
             GameFacade.Reply(playerId, Describe(seconds));
+            return true;
         }
 
         private static string Describe(float seconds)

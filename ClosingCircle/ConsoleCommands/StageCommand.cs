@@ -44,42 +44,43 @@ namespace ClosingCircle.ConsoleCommands
             return false;
         }
 
-        public void Execute(int playerId, string[] args)
+        public bool Execute(int playerId, string[] args)
         {
             switch (args[0].ToLowerInvariant())
             {
                 case "list":
                     GameFacade.Reply(playerId, ZoneService.DescribeStages());
-                    return;
+                    return true;
 
                 case "next":
-                    Advance(playerId);
-                    return;
+                    return Advance(playerId);
 
                 case "clear":
                     ZoneService.ClearStages();
                     GameFacade.Reply(playerId, "cleared every stage.");
-                    return;
+                    return true;
 
                 case "remove":
                     Parse.Int(args[1], out int index);
-                    GameFacade.Reply(playerId, ZoneService.RemoveStage(index)
+                    bool removed = ZoneService.RemoveStage(index);
+                    GameFacade.Reply(playerId, removed
                         ? $"removed stage {index}. {ZoneService.Plan.Count} stage(s) left."
                         : $"there is no stage {index}.");
-                    return;
+                    return removed;
 
                 case "add":
                     TryRead(args, out Stage stage);
                     ZoneService.AddStage(stage);
                     ZoneService.MarkChanged();
                     GameFacade.Reply(playerId, $"added {stage}. {ZoneService.Plan.Count} stage(s).");
-                    return;
+                    return true;
             }
+            return false;
         }
 
         // Brings the next stage forward.
         // Only Revision is bumped, not PlanVersion: the nesting is untouched, so a center already rolled for a later stage stays legal and must not be thrown away and re-rolled.
-        private static void Advance(int playerId)
+        private static bool Advance(int playerId)
         {
             ZonePlan plan = ZoneService.Plan;
             float now = ZoneService.TimeRemaining;
@@ -87,7 +88,7 @@ namespace ClosingCircle.ConsoleCommands
             if (plan.Count == 0)
             {
                 GameFacade.Reply(playerId, "there are no stages to advance to.");
-                return;
+                return false;
             }
 
             if (!StageAdvance.TryPlan(plan, now, out int index, out float delta))
@@ -95,7 +96,7 @@ namespace ClosingCircle.ConsoleCommands
                 GameFacade.Reply(playerId, index < 0
                     ? "every stage has already started."
                     : "the next stage is already due.");
-                return;
+                return false;
             }
 
             bool waits = StageAdvance.WaitsForCurrent(plan, now, index);
@@ -109,6 +110,7 @@ namespace ClosingCircle.ConsoleCommands
 
             Logger.Log($"Stage {index} advanced by {delta:0}s, and every stage after it with it.",
                        LogLevel.INFO);
+            return true;
         }
 
         private static bool TryRead(string[] args, out Stage stage)

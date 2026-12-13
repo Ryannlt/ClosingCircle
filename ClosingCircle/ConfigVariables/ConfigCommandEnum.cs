@@ -22,6 +22,7 @@ namespace ClosingCircle.ConfigVariables
         Announce,
         Bisector,
         Spread,
-        PushMode
+        PushMode,
+        Everyone
     }
 }

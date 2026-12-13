@@ -1,5 +1,4 @@
 using ClosingCircle.Domain;
-using ClosingCircle.Visual.Menu;
 using UnityEngine;
 
 // The store can deliver the server's plan before this client has read its own config or reset for the round, so the latest one is kept and laid over again after both.
@@ -24,10 +23,6 @@ namespace ClosingCircle.Sync
             _latest = payload;
             Apply(state);
             Logger.Log($"Applied the server's zone: {ZoneService.Describe()}", LogLevel.DEBUG);
-
-            // An open panel is showing these values, so it has to follow them.
-            // Staged edits survive the rebuild, which is the point of holding them outside the widgets.
-            if (ZonePanel.IsOpen) ZonePanel.Refresh();
         }
 
         // After this client's own config or the round reset, either of which would otherwise win over the server.

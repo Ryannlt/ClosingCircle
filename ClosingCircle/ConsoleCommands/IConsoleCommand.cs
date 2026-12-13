@@ -5,6 +5,7 @@ namespace ClosingCircle.ConsoleCommands
         string Name { get; }
         string Usage { get; }
         bool Validate(string[] args, out string error);
-        void Execute(int playerId, string[] args);
+        // False when the command understood its arguments but could not do it, which the XUI panel shows as a refusal.
+        bool Execute(int playerId, string[] args);
     }
 }

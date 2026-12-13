@@ -40,23 +40,13 @@ namespace ClosingCircle.Visual
         private static readonly Vector2 Reference = new Vector2(2560f, 1440f);
         private static readonly Color Panel = new Color(0f, 0f, 0f, 0.78f);
 
-        // Dim and unpaneled, so it reads as a note rather than another pill competing with the two above it.
-        private const float HintFontSize = 15f;
-        // Rebuilt when the player swaps between keyboard and controller, and now and then besides, since the label follows the player's own binds.
-        private const float HintRefreshEvery = 5f;
-        private static readonly Color HintColor = new Color(1f, 1f, 1f, 0.72f);
-
         private static GameObject _object;
         private static Pill _size;
         private static Pill _stage;
-        private static Pill _hint;
 
         private static Transform _topBar;
         private static bool _attached;
 
-        private static string _hintText;
-        private static bool _hintForPad;
-        private static float _nextHintAt;
         private static float _nextSearchAt;
 
         private static float _top = TopOffset;
@@ -117,7 +107,6 @@ namespace ClosingCircle.Visual
             _object = null;
             _size = null;
             _stage = null;
-            _hint = null;
             _topBar = null;
             _attached = false;
 
@@ -142,7 +131,6 @@ namespace ClosingCircle.Visual
             {
                 _size.Hide();
                 _stage.Hide();
-                _hint.Hide();
                 return;
             }
 
@@ -157,10 +145,6 @@ namespace ClosingCircle.Visual
 
             _size.Place(-total * 0.5f + _size.Width * 0.5f, top);
             if (_stage.Visible) _stage.Place(total * 0.5f - _stage.Width * 0.5f, top);
-
-            // A hotkey nobody knows about is a feature nobody uses, so it is advertised until it has been used once and then never again.
-            _hint.Apply(ClientDisplay.SeenPanel ? null : HintText());
-            if (_hint.Visible) _hint.Place(0f, top + _size.Height + Gap);
         }
 
         // How far down the game's own bar actually reaches.
@@ -198,20 +182,6 @@ namespace ClosingCircle.Visual
             if (measured >= MinTop && measured <= MaxTop) _top = measured;
 
             return _top;
-        }
-
-        private static string HintText()
-        {
-            bool pad = GameFacade.UsingGamepad;
-
-            if (_hintText == null || pad != _hintForPad || Time.unscaledTime >= _nextHintAt)
-            {
-                _hintForPad = pad;
-                _nextHintAt = Time.unscaledTime + HintRefreshEvery;
-                _hintText = $"PRESS {GameFacade.PanelKeyLabel().ToUpperInvariant()} FOR CIRCLE SETTINGS";
-            }
-
-            return _hintText;
         }
 
         // Split, because the two states want different things said: mid close the useful number is where it is heading, and between stages it is how long you have left.
@@ -312,7 +282,6 @@ namespace ClosingCircle.Visual
 
             GameFont.Apply(_size.Label);
             GameFont.Apply(_stage.Label);
-            GameFont.Apply(_hint.Label);
         }
 
         private static void EnsureBuilt()
@@ -340,12 +309,11 @@ namespace ClosingCircle.Visual
             scaler.matchWidthOrHeight = 1f;
 
             // No GraphicRaycaster on purpose: nothing here is clickable and it must never eat a click.
-            _size = BuildPill("Size", panelled: true);
-            _stage = BuildPill("Stage", panelled: true);
-            _hint = BuildPill("Hint", panelled: false);
+            _size = BuildPill("Size");
+            _stage = BuildPill("Stage");
         }
 
-        private static Pill BuildPill(string name, bool panelled)
+        private static Pill BuildPill(string name)
         {
             var pill = new Pill { Object = new GameObject(GameFont.Mine + name) };
             pill.Object.transform.SetParent(_object.transform, false);
@@ -358,7 +326,7 @@ namespace ClosingCircle.Visual
             pill.Object.AddComponent<LayoutElement>().ignoreLayout = true;
 
             var background = pill.Object.AddComponent<Image>();
-            background.color = panelled ? Panel : Color.clear;
+            background.color = Panel;
             background.raycastTarget = false;
 
             var label = new GameObject("Label");
@@ -367,8 +335,8 @@ namespace ClosingCircle.Visual
             Stretch(label.AddComponent<RectTransform>());
 
             pill.Label = label.AddComponent<TextMeshProUGUI>();
-            pill.Label.fontSize = panelled ? FontSize : HintFontSize;
-            pill.Label.color = panelled ? Color.white : HintColor;
+            pill.Label.fontSize = FontSize;
+            pill.Label.color = Color.white;
             pill.Label.alignment = TextAlignmentOptions.Center;
             pill.Label.enableWordWrapping = false;
             pill.Label.raycastTarget = false;

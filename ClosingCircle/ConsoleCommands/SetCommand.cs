@@ -1,6 +1,7 @@
 using ClosingCircle.ConfigVariables;
 using ClosingCircle.Core;
 using ClosingCircle.Domain;
+using System.Collections.Generic;
 using System.Text;
 
 // The keys are the config variable names and the validation is theirs, so a value accepted here is accepted in a config file.
@@ -10,6 +11,8 @@ namespace ClosingCircle.ConsoleCommands
 {
     public class SetCommand : IConsoleCommand
     {
+        private const int PairLength = 2;
+
         public string Name => "set";
 
         public string Usage => "set <key> <value> [<key> <value> ...]";
@@ -23,12 +26,13 @@ namespace ClosingCircle.ConsoleCommands
             return false;
         }
 
-        public void Execute(int playerId, string[] args)
+        public bool Execute(int playerId, string[] args)
         {
             if (SetArgs.LooksLikePairs(args, ConfigManager.IsKey))
             {
-                ApplyPairs(playerId, args);
-                return;
+                bool applied = TryApplyPairs(args, out string summary);
+                GameFacade.Reply(playerId, summary);
+                return applied;
             }
 
             string data = SetArgs.JoinValue(args);
@@ -37,37 +41,34 @@ namespace ClosingCircle.ConsoleCommands
             if (!ConfigManager.TryApply(args[0], data, out error))
             {
                 GameFacade.Reply(playerId, error);
-                return;
+                return false;
             }
 
             ZoneService.MarkChanged();
             GameFacade.Reply(playerId, $"{args[0]} = {data}.");
+            return true;
         }
 
-        private static void ApplyPairs(int playerId, string[] args)
+        // Keys and values in turn; the XUI tab's forms end up here too.
+        public static bool TryApplyPairs(IReadOnlyList<string> pairs, out string reply)
         {
             // Checked in full first: a batch that applied half of itself and then complained would leave the zone in a state nobody asked for.
-            for (int i = 0; i < args.Length; i += 2)
-            {
-                string problem;
-                if (ConfigManager.TryValidate(args[i], args[i + 1], out problem)) continue;
-
-                GameFacade.Reply(playerId, problem);
-                return;
-            }
+            for (int i = 0; i < pairs.Count; i += PairLength)
+                if (!ConfigManager.TryValidate(pairs[i], pairs[i + 1], out reply)) return false;
 
             var summary = new StringBuilder();
 
-            for (int i = 0; i < args.Length; i += 2)
+            for (int i = 0; i < pairs.Count; i += PairLength)
             {
-                ConfigManager.TryApply(args[i], args[i + 1], out _);
+                ConfigManager.TryApply(pairs[i], pairs[i + 1], out _);
 
                 if (summary.Length > 0) summary.Append(", ");
-                summary.Append(args[i]).Append(" = ").Append(args[i + 1]);
+                summary.Append(pairs[i]).Append(" = ").Append(pairs[i + 1]);
             }
 
             ZoneService.MarkChanged();
-            GameFacade.Reply(playerId, summary.Append('.').ToString());
+            reply = summary.Append('.').ToString();
+            return true;
         }
     }
 }

@@ -29,7 +29,7 @@ namespace ClosingCircle.Visual
         public static void Draw(float timeRemaining)
         {
             // The full preview already draws this stage among the rest.
-            if (!CasterPreview.NextCircle || !AdminAccess.IsAdmin || PlanPreview.IsShowing) return;
+            if (!CasterPreview.NextCircle || !AdminAccess.MayPreview || PlanPreview.IsShowing) return;
 
             int index = PlanEvaluator.ActiveStageIndex(ZoneService.Plan, timeRemaining);
             if (index < 0) return;

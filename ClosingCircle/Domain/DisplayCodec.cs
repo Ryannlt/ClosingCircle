@@ -106,7 +106,7 @@ namespace ClosingCircle.Domain
             return settings;
         }
 
-        private static string Hex(Color color) =>
+        public static string Hex(Color color) =>
             Byte(color.r).ToString("x2", Invariant) +
             Byte(color.g).ToString("x2", Invariant) +
             Byte(color.b).ToString("x2", Invariant);

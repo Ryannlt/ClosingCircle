@@ -3,10 +3,17 @@ using System;
 using System.Collections.Generic;
 
 // The game console does not know our keyword, so it reports an unrecognized command to a typing admin and only then hands it to mods.
-// That is why a typed command is answered by private message, while the panel's commands are answered in the request's reply.
+// That is why a typed command is answered by private message, while a press in XUI is answered in the panel.
 
 namespace ClosingCircle.ConsoleCommands
 {
+    public enum CommandResult
+    {
+        NotMine,
+        Refused,
+        Ran
+    }
+
     public static class ConsoleCommandHandler
     {
         public const string Keyword = "closingCircle";
@@ -26,29 +33,32 @@ namespace ClosingCircle.ConsoleCommands
             Register(new PushCommand());
         }
 
-        private static void Register(IConsoleCommand command) => Commands[command.Name] = command;
+        // The XUI tab adds its own commands when it starts, since they need the players' looks it keeps.
+        public static void Register(IConsoleCommand command) => Commands[command.Name] = command;
 
-        public static void Process(int playerId, string input)
+        public static IReadOnlyCollection<string> CommandNames => Names();
+
+        public static CommandResult Process(int playerId, string input)
         {
-            if (string.IsNullOrEmpty(input)) return;
+            if (string.IsNullOrEmpty(input)) return CommandResult.NotMine;
 
             string[] parts = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) return;
+            if (parts.Length == 0) return CommandResult.NotMine;
 
             // Anything that is not ours passes silently.
             // Every other mod's commands come through here too.
-            if (!parts[0].Equals(Keyword, StringComparison.OrdinalIgnoreCase)) return;
+            if (!parts[0].Equals(Keyword, StringComparison.OrdinalIgnoreCase)) return CommandResult.NotMine;
 
             if (parts.Length == 1)
             {
                 GameFacade.Reply(playerId, "commands: " + string.Join(" ", Names()));
-                return;
+                return CommandResult.Ran;
             }
 
             if (!Commands.TryGetValue(parts[1], out IConsoleCommand command))
             {
                 GameFacade.Reply(playerId, $"unknown command '{parts[1]}'. try: " + string.Join(" ", Names()));
-                return;
+                return CommandResult.Refused;
             }
 
             string[] args = parts.Length > 2 ? parts[2..] : Array.Empty<string>();
@@ -56,10 +66,10 @@ namespace ClosingCircle.ConsoleCommands
             if (!command.Validate(args, out string error))
             {
                 GameFacade.Reply(playerId, $"{error} usage: {Keyword} {command.Usage}");
-                return;
+                return CommandResult.Refused;
             }
 
-            command.Execute(playerId, args);
+            return command.Execute(playerId, args) ? CommandResult.Ran : CommandResult.Refused;
         }
 
         private static List<string> Names()
